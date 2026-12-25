@@ -90,5 +90,9 @@ pub fn line() -> Line {
 }
 
 pub fn repo_path(dir: &Path) -> RepoPath {
-    RepoPath::new(&dir.canonicalize().expect("a real folder")).expect("an absolute path")
+    let real = dir.canonicalize().expect("a real folder");
+    // Windows canonical paths carry the `\\?\` device prefix, which a registered path never has (the module refuses device forms)
+    let text = real.to_string_lossy();
+    let plain = text.strip_prefix(r"\\?\").unwrap_or(&text);
+    RepoPath::new(Path::new(plain)).expect("an absolute path")
 }
