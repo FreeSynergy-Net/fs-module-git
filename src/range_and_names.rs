@@ -3,7 +3,7 @@
 //! Pattern: Value objects (valid on construction, no `Default`, never cut).
 
 use std::fmt;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Component, Path, PathBuf, Prefix};
 
 use crate::commit_id::CommitId;
 use crate::refusal::ValueRefusal;
@@ -74,6 +74,7 @@ impl RepoPath {
         let bad = !path.is_absolute()
             || text.contains('\0')
             || text.contains("://")
+            || network_or_device(path, &text)
             || path.components().any(|c| matches!(c, Component::ParentDir));
         if bad {
             Err(ValueRefusal::BadPath)
@@ -87,6 +88,17 @@ impl RepoPath {
     pub fn as_path(&self) -> &Path {
         &self.0
     }
+}
+
+/// A path on a network share or a device: the Windows UNC (`\\server\share`), the verbatim and device forms (`\\?\`, `\\.\`) and the
+/// double-slash form that Windows reads as UNC. Refused on EVERY system (a local repository path never starts so, and on Windows a network
+/// path would reach a remote server and send the person's NTLM credential to it). Only a drive letter prefix passes the component check.
+fn network_or_device(path: &Path, text: &str) -> bool {
+    text.starts_with("\\\\")
+        || text.starts_with("//")
+        || path
+            .components()
+            .any(|c| matches!(c, Component::Prefix(p) if !matches!(p.kind(), Prefix::Disk(_))))
 }
 
 fn host_word(word: &str) -> bool {
