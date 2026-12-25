@@ -1,8 +1,8 @@
 # Early signal before the entry in the registry (ADR 0093): the gate is ONE implementation in fs-release
 # (actions/semver-baseline): baseline = ALWAYS the newest version of the package in the registry `freesynergy`
 # (unpacked .crate), never a git tag. `version` is the NEW version (this head). No version of the package in the
-# registry yet = green, the log says "no baseline: first registry version" (that is the case for fs-module-git:
-# the first entry is 0.1.0). Runs on every tag, on every unreviewed/* push and by hand.
+# registry yet = green, the log says "no baseline: first registry version". The `version` input must equal the
+# manifest version of the package. Runs on every tag, on every unreviewed/* push and by hand.
 name: semver
 on:
   push:
@@ -27,4 +27,4 @@ jobs:
         uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@272552a4c04d554c18ef919451bc7e5f50f7ffc5
         with:
           package: fs-module-git
-          version: "0.1.0"
+          version: "0.2.0"
