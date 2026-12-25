@@ -7,10 +7,12 @@
 #![deny(missing_docs)]
 #![warn(clippy::pedantic)]
 
+mod bounded;
 mod browse;
 mod changes;
 mod inspect;
 mod local;
 mod tree_walk;
 
+pub use bounded::{Bounded, MAX_WORKERS};
 pub use local::LocalRepository;

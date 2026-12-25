@@ -91,6 +91,8 @@ pub enum GitRefusal {
     NoWorktree,
     /// The path is a folder, a link or a submodule where a file was asked.
     NotAFile,
+    /// The read took longer than the seconds ceiling (the door gave up waiting; the answer says nothing else).
+    TimedOut,
     /// The read failed in a way the caller cannot act on; the kind logs the detail, the answer carries none.
     Failed,
 }
@@ -111,6 +113,7 @@ impl GitRefusal {
             Self::UnknownPath => "git-unknown-path",
             Self::NotAFile => "git-not-a-file",
             Self::NoWorktree => "git-no-worktree",
+            Self::TimedOut => "git-timed-out",
             Self::Failed => "git-failed",
         }
     }
