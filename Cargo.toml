@@ -1,0 +1,23 @@
+[package]
+name = "fs-module-git"
+description = "The git read library of FreeSynergy: the checked values of a repository (commit id, full ref name, range, tree path, identity, host repository), the set git.read (ancestor, log, changed paths, resolve) and the read half of host.ci (the runs of a commit, the host's own commit of a ref) as FACTS, with an open answer for a read that cannot be done now; typed refusals, a conformance kit and a fake. No write, no credential, no deployment review"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+authors = ["FreeSynergy <support@freesynergy.net>"]
+repository = "https://github.com/FreeSynergy-Net/fs-module-git"
+rust-version = "1.95"
+publish = ["freesynergy"]
+
+[dependencies]
+async-trait = "0.1"
+# The instant of a read and of a commit (`Utc`); the clock itself is the kind's, never this crate's.
+fs-kernel-types = { version = "0.2.5", registry = "freesynergy" }
+
+[features]
+# The conformance kit every kind of `GitRead` must pass, and the fakes (a fake repository and a fake host). Test equipment: off by default.
+kit = []
+
+[dev-dependencies]
+fs-module-git = { path = ".", features = ["kit"] }
+tokio = { version = "1", default-features = false, features = ["macros", "rt"] }
