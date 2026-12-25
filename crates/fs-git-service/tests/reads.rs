@@ -171,8 +171,21 @@ fn a_folder_is_not_a_file_and_an_unknown_path_is_unknown() {
 fn links_and_submodules_are_listed_and_never_followed() {
     let l = line();
     let p = l.dir.path();
-    std::os::unix::fs::symlink("/etc/passwd", p.join("link")).unwrap();
-    commit(p, "2026-01-05T00:00:00Z", "link");
+    // a link entry made inside git itself (a blob of mode 120000), so no operating-system link is needed on any platform
+    let text = p.join("link-text");
+    std::fs::write(&text, "/etc/passwd").unwrap();
+    let blob = git(p, &["hash-object", "-w", "link-text"]);
+    std::fs::remove_file(&text).unwrap();
+    git(
+        p,
+        &[
+            "update-index",
+            "--add",
+            "--cacheinfo",
+            &format!("120000,{blob},link"),
+        ],
+    );
+    git(p, &["commit", "-q", "-m", "link"]);
     // a submodule entry (a commit in a tree) made without fetching anything
     git(
         p,
