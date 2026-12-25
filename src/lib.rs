@@ -22,6 +22,7 @@ mod read;
 mod ref_name;
 mod refusal;
 mod text;
+mod version_control;
 
 #[cfg(feature = "kit")]
 pub mod kit;
@@ -36,3 +37,6 @@ pub use read::{Ancestry, Change, ChangedPath, CommitFact, GitRead};
 pub use ref_name::{RefName, RefPrefix};
 pub use refusal::{GitRefusal, HostRefusal, SetName, ValueRefusal};
 pub use text::{MAX_TEXT_BYTES, Subject, is_hidden};
+pub use version_control::{
+    Bound, CAPABILITY_READ, CeilingRefusal, Ceilings, SET, SET_VERSION, Word, bounded, window,
+};
