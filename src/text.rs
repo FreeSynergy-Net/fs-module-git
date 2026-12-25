@@ -50,7 +50,11 @@ pub(crate) fn line(text: &str) -> Result<String, ValueRefusal> {
     if text.len() > MAX_TEXT_BYTES {
         return Err(ValueRefusal::TooLong);
     }
-    if text.chars().any(is_hidden) {
+    // U+2028 and U+2029 (Zl, Zp: not Cf) end a line in many viewers and pass a one-line text otherwise: refused here, not in `is_hidden`
+    if text
+        .chars()
+        .any(|c| is_hidden(c) || matches!(c, '\u{2028}' | '\u{2029}'))
+    {
         return Err(ValueRefusal::HiddenCharacter);
     }
     Ok(text.to_owned())
