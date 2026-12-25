@@ -21,3 +21,6 @@ kit = []
 [dev-dependencies]
 fs-module-git = { path = ".", features = ["kit"] }
 tokio = { version = "1", default-features = false, features = ["macros", "rt"] }
+
+[workspace]
+members = [".", "crates/fs-git-service"]

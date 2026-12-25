@@ -1,0 +1,20 @@
+[package]
+name = "fs-git-service"
+description = "The reading core and the service of the module git: version-control.* reads of a local repository through gix, in process (no git program, no network, no hook or config command ever runs)"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+authors = ["FreeSynergy <support@freesynergy.net>"]
+repository = "https://github.com/FreeSynergy-Net/fs-module-git"
+rust-version = "1.95"
+publish = ["freesynergy"]
+
+[dependencies]
+fs-module-git = { path = "../..", version = "0.1.0", registry = "freesynergy" }
+fs-kernel-types = { version = "0.2.5", registry = "freesynergy" }
+# The one gix of the system (follow upstream, never a fork or a patch). Reads only: no network, no worktree writes, no credentials.
+gix = { version = "0.91.0", default-features = false, features = ["sha1", "sha256", "revision", "blob-diff", "index"] }
+
+[dev-dependencies]
+tempfile = "3"
+fs-module-git = { path = "../..", version = "0.1.0", registry = "freesynergy", features = ["kit"] }
