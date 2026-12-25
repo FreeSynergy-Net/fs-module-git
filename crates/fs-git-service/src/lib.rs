@@ -8,6 +8,7 @@
 #![warn(clippy::pedantic)]
 
 mod browse;
+mod changes;
 mod inspect;
 mod local;
 mod tree_walk;

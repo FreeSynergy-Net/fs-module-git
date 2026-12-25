@@ -8,11 +8,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use fs_kernel_types::Utc;
 use fs_module_git::{
-    Ancestry, Change, ChangedPath, CommitFact, CommitId, CommitRange, GitRead, GitRefusal,
-    Identity, Limit, RefName, RepoPath, Subject, TreePath,
+    Ancestry, ChangedPath, CommitFact, CommitId, CommitRange, GitRead, GitRefusal, Identity, Limit,
+    RefName, RepoPath, Subject,
 };
 
-use crate::tree_walk::{Entry, flatten};
+use crate::changes::{tree_diff, visible};
+use crate::tree_walk::flatten;
 
 /// A local repository, opened for reading.
 pub struct LocalRepository {
@@ -34,12 +35,12 @@ impl LocalRepository {
         let repo =
             gix::ThreadSafeRepository::open_opts(path.as_path(), gix::open::Options::isolated())
                 .map_err(|_| GitRefusal::NotARepository)?;
-        if repo
-            .git_dir()
-            .join("objects")
-            .join("info")
-            .join("alternates")
-            .exists()
+        let thread = repo.to_thread_local();
+        let (git_dir, common_dir) = (thread.git_dir(), thread.common_dir());
+        if !stays_inside(path.as_path(), git_dir)
+            || !stays_inside(path.as_path(), common_dir)
+            || has_alternates(git_dir)
+            || has_alternates(common_dir)
         {
             return Err(GitRefusal::NotARepository);
         }
@@ -167,9 +168,9 @@ impl GitRead for LocalRepository {
             ),
             None => None,
         };
-        let new_files = flatten(&repo, new_tree)?;
+        let new_files = visible(flatten(&repo, new_tree)?);
         let old_files = match old {
-            Some(tree) => flatten(&repo, tree)?,
+            Some(tree) => visible(flatten(&repo, tree)?),
             None => BTreeMap::new(),
         };
         let found = tree_diff(&old_files, &new_files)?;
@@ -188,6 +189,23 @@ impl GitRead for LocalRepository {
         let id = reference.peel_to_id().map_err(|_| GitRefusal::UnknownRef)?;
         Self::commit_id(id.detach())
     }
+}
+
+/// Both folders exist and `folder` is the registered folder or lies below it, compared canonically (a linked worktree or a `.git` file that
+/// points elsewhere gives a folder outside, so it is refused).
+fn stays_inside(registered: &std::path::Path, folder: &std::path::Path) -> bool {
+    match (registered.canonicalize(), folder.canonicalize()) {
+        (Ok(root), Ok(inside)) => inside.starts_with(root),
+        _ => false,
+    }
+}
+
+fn has_alternates(folder: &std::path::Path) -> bool {
+    folder
+        .join("objects")
+        .join("info")
+        .join("alternates")
+        .exists()
 }
 
 /// Newest first, a parent never before its child, ties by committer time (newest first) then by id: one fixed order.
@@ -231,60 +249,4 @@ fn topological(facts: Vec<CommitFact>) -> Vec<CommitFact> {
         out.push(fact);
     }
     out
-}
-
-/// The tree diff of two flat trees: added, deleted, modified (another object or another kind), and the renames that are exact (the same
-/// object id, one path gone and one path new, paired in path order). No similarity guess: one fixed rule.
-fn tree_diff(
-    old: &BTreeMap<gix::bstr::BString, Entry>,
-    new: &BTreeMap<gix::bstr::BString, Entry>,
-) -> Result<Vec<ChangedPath>, GitRefusal> {
-    let mut added: Vec<&gix::bstr::BString> = Vec::new();
-    let mut deleted: Vec<&gix::bstr::BString> = Vec::new();
-    let mut out: Vec<(gix::bstr::BString, Change)> = Vec::new();
-    for (path, entry) in new {
-        match old.get(path) {
-            None => added.push(path),
-            Some(before) if before != entry => out.push((path.clone(), Change::Modified)),
-            Some(_) => {}
-        }
-    }
-    for path in old.keys() {
-        if !new.contains_key(path) {
-            deleted.push(path);
-        }
-    }
-    let mut taken: BTreeSet<&gix::bstr::BString> = BTreeSet::new();
-    for path in &added {
-        let wanted = &new[*path];
-        let from = deleted
-            .iter()
-            .find(|d| !taken.contains(**d) && &old[**d] == wanted);
-        match from {
-            Some(from) => {
-                taken.insert(*from);
-                out.push((
-                    (*path).clone(),
-                    Change::Renamed {
-                        from: TreePath::new(from).map_err(|_| GitRefusal::Oversize)?,
-                    },
-                ));
-            }
-            None => out.push(((*path).clone(), Change::Added)),
-        }
-    }
-    for path in deleted {
-        if !taken.contains(path) {
-            out.push((path.clone(), Change::Deleted));
-        }
-    }
-    out.sort_by(|a, b| a.0.cmp(&b.0));
-    out.into_iter()
-        .map(|(path, change)| {
-            Ok(ChangedPath {
-                path: TreePath::new(&path).map_err(|_| GitRefusal::Oversize)?,
-                change,
-            })
-        })
-        .collect()
 }
