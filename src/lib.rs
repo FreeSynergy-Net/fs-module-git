@@ -36,8 +36,8 @@ pub use commit_id::{CommitId, HashKind};
 pub use range_and_names::{CommitRange, HostRepo, Identity, Limit, RepoPath, TreePath};
 pub use read::{Ancestry, Change, ChangedPath, CommitFact, GitRead};
 pub use reads::{
-    Content, EntryKind, FileEntry, Files, RefFact, RefKind, Refs, VersionControlRead,
-    is_hidden_path, looks_binary,
+    Content, DiffBounds, DiffKind, EntryKind, FileDiff, FileEntry, Files, RefFact, RefKind, Refs,
+    VersionControlRead, is_hidden_path, looks_binary,
 };
 pub use ref_name::{RefName, RefPrefix};
 pub use refusal::{GitRefusal, HostRefusal, SetName, ValueRefusal};
