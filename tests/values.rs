@@ -172,7 +172,9 @@ fn host_repos_cannot_carry_userinfo_or_slashes() {
 
 #[test]
 fn repo_paths_are_absolute_and_never_urls() {
-    assert!(RepoPath::new(Path::new("/srv/x")).is_ok());
+    // an absolute path of the system: with a drive letter on Windows (a leading slash alone is no absolute path there)
+    let good = if cfg!(windows) { r"C:\srv\x" } else { "/srv/x" };
+    assert!(RepoPath::new(Path::new(good)).is_ok());
     for bad in ["relative/x", "/a/../b", "https://u:p@host/x", "/a\0b"] {
         assert!(RepoPath::new(Path::new(bad)).is_err(), "{bad}");
     }
