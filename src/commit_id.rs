@@ -1,4 +1,4 @@
-//! `CommitId`: a hex object id with its hash kind inside; sha1 and sha256 never mix (Advisor4 G6). Always the full id: a short id is
+//! `CommitId`: a hex object id with its hash kind inside; sha1 and sha256 never mix. Always the full id: a short id is
 //! refused, and the id is never typed by a flow, it is read from the repository.
 //!
 //! Pattern: Value object (valid on construction, no `Default`).

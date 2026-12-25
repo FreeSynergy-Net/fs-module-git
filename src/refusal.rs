@@ -1,4 +1,4 @@
-//! The refusals: stable codes, never sentences, never a raw response body or a path outside the repository (Advisor4 S11).
+//! The refusals: stable codes, never sentences, never a raw response body or a path outside the repository.
 //!
 //! Pattern: none, enums with total `match`es. A code is never renamed or reused once released.
 
@@ -72,14 +72,14 @@ pub enum GitRefusal {
     UnknownCommit,
     /// A ref the repository does not have.
     UnknownRef,
-    /// More entries than the limit: never a cut list (Advisor4 G1, Advisor1 R5).
+    /// More entries than the limit: never a cut list.
     TooMany {
         /// The limit that was asked for.
         limit: u32,
     },
     /// A text of the repository is over a bound or has a hidden character (a hostile history is refused, not shown cut).
     Oversize,
-    /// A sha1 id and a sha256 id in one question (Advisor4 G6).
+    /// A sha1 id and a sha256 id in one question.
     MixedHash,
     /// The kind needs a git binary and there is none (the CLI-only operations are declared away at run time).
     NoGitBinary,

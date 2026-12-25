@@ -121,7 +121,7 @@ fn tree_paths_keep_their_bytes_and_refuse_traversal() {
             .as_bytes(),
         "a/b-\u{e4}.txt".as_bytes()
     );
-    // not UTF-8, a newline, a bidi control, a tag character, a tab: refused, never shown lossy or masked (Advisor4 M1)
+    // not UTF-8, a newline, a bidi control, a tag character, a tab: refused, never shown lossy or masked
     for hidden in [
         &b"a/b\xff.txt"[..],
         b"a\nb",

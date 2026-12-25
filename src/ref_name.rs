@@ -1,5 +1,5 @@
 //! `RefName`: a ref in its FULL form only (`refs/heads/..`, `refs/tags/..`, `refs/remotes/..`), made through `branch`, `tag` or `full`.
-//! A bare short name can be a branch or a tag, the same ambiguity that broke the rpc Windows `-p` (Advisor1 R2). Checked by the git ref
+//! A bare short name can be a branch or a tag, the same ambiguity that broke the rpc Windows `-p`. Checked by the git ref
 //! rules; a leading `-` is impossible (the form starts with `refs/`) and the short parts refuse it too.
 //!
 //! Pattern: Value object (valid on construction, no `Default`).

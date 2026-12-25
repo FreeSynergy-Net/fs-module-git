@@ -152,8 +152,8 @@ impl fmt::Display for HostRepo {
     }
 }
 
-/// A path inside a tree, the EXACT text git has (never normalised, never lossy; Advisor4 G4): valid UTF-8 (a path that is not is refused,
-/// never shown lossy), no control or format character (a newline or a bidi control cannot hide in it, Advisor4 M1), not empty, not
+/// A path inside a tree, the EXACT text git has (never normalised, never lossy): valid UTF-8 (a path that is not is refused,
+/// never shown lossy), no control or format character (a newline or a bidi control cannot hide in it), not empty, not
 /// absolute, no `.` or `..` or empty segment.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct TreePath(Vec<u8>);
@@ -187,7 +187,7 @@ impl TreePath {
 }
 
 /// An author or a committer: name and e-mail as text; over the bound or with a control or format character it is refused, never cut
-/// or masked, and two identities are equal only when every byte is (Advisor4 G2).
+/// or masked, and two identities are equal only when every byte is.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Identity {
     name: String,

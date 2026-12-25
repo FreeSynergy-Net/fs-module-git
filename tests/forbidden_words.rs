@@ -1,4 +1,4 @@
-//! The A5 floor (Advisor4 S6): no item name or code of this crate speaks of deployment reviews, environments or approval gates.
+//! The deployment-words floor: no item name or code of this crate speaks of deployment reviews, environments or approval gates.
 //!
 //! Intended mutants: a public item `ApproveDeployment` or a code `...pending-deployments...` is added and this test stays green.
 

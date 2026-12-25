@@ -9,7 +9,7 @@ pub const MAX_TEXT_BYTES: usize = 1024;
 
 /// A character that never belongs in a name or a subject: a control character (Cc) or an invisible format character (Cf: bidi
 /// controls, zero width, soft hyphen, the byte order mark, tag characters, ...). The list is the Unicode general category Cf of version 15.1
-/// written out (no table crate); a test pins the ranges (Advisor1+Advisor4 M2). Refused, never masked or cut (Advisor4 G2).
+/// written out (no table crate); a test pins the ranges. Refused, never masked or cut.
 #[must_use]
 pub fn is_hidden(c: char) -> bool {
     c.is_control()

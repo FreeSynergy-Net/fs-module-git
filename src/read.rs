@@ -47,7 +47,7 @@ pub enum Change {
     Modified,
     /// Gone in `head`.
     Deleted,
-    /// Moved; the path of the entry is the NEW side, `from` the old side (both sides are reported, Advisor4 G4).
+    /// Moved; the path of the entry is the NEW side, `from` the old side (both sides are reported).
     Renamed {
         /// The old path.
         from: TreePath,
@@ -89,7 +89,7 @@ pub trait GitRead {
     ) -> Result<Vec<ChangedPath>, GitRefusal>;
 
     /// The commit a LOCAL ref points to. A remote-tracking ref is only as fresh as the last fetch and this crate has no fetch: a rule
-    /// that needs the host's state asks the host (`HostCiRead::ref_of`), never this word (Advisor1 R1).
+    /// that needs the host's state asks the host (`HostCiRead::ref_of`), never this word.
     ///
     /// # Errors
     /// [`GitRefusal::UnknownRef`] and the refusals of an unreadable repository.

@@ -1,7 +1,7 @@
 //! The read half of `host.ci`: what a host's CI says about a commit, as FACTS, and the host's own commit of a ref. The answer is OPEN:
 //! facts, a read that cannot be done NOW (`Pending`), or a refusal. `ci-pending` and `ci-missing` are judgements of the release rules
 //! from the facts (an empty list is a fact), never answers of a read. Nothing here sleeps, loops or retries; nothing is ever cut: a list
-//! the host or the budget cut is `Pending`, never a shorter `Facts` (Advisor4 G1).
+//! the host or the budget cut is `Pending`, never a shorter `Facts`.
 //!
 //! Pattern: Strategy (host kinds behind one trait); Value objects.
 
@@ -72,7 +72,7 @@ pub enum Answer<T> {
     Refused(HostRefusal),
 }
 
-/// What started a run. An event the kind does not know is `Other`, NEVER `Push` (Advisor4 G3).
+/// What started a run. An event the kind does not know is `Other`, NEVER `Push`.
 #[non_exhaustive]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CiEvent {
@@ -114,7 +114,7 @@ pub enum CiState {
 }
 
 /// The workflow of a run by its FILE, not by its display name (a rule that counts display names is fooled by a second workflow with
-/// the same name, Advisor2 R6). A reusable workflow also names the repository and the commit of that file.
+/// the same name). A reusable workflow also names the repository and the commit of that file.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WorkflowRef {
     /// The workflow file path in the repository.
@@ -123,7 +123,7 @@ pub struct WorkflowRef {
     pub source: Option<(HostRepo, CommitId)>,
 }
 
-/// One job of a run (the release rules need the job outcomes, Advisor1 R4).
+/// One job of a run (the release rules need the job outcomes).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CiJob {
     /// The job name.
@@ -147,7 +147,7 @@ pub struct CiRun {
     pub branch: RefName,
     /// The commit it ran for.
     pub head: CommitId,
-    /// The repository the head commit comes from (a run from a fork has another one, Advisor4 G3).
+    /// The repository the head commit comes from (a run from a fork has another one).
     pub head_repository: HostRepo,
     /// Which attempt of the run this is.
     pub attempt: u32,
@@ -169,7 +169,7 @@ pub enum CiScope {
 }
 
 /// The read half of `host.ci`. All words are `&self`: this trait has no way to write, to start a run or to hold a token (a lease is the
-/// kind's, taken per call from the vault door; Advisor4 S4).
+/// kind's, taken per call from the vault door).
 #[async_trait]
 pub trait HostCiRead: Send + Sync {
     /// The runs of `commit` in `scope`.
@@ -177,6 +177,6 @@ pub trait HostCiRead: Send + Sync {
     -> Answer<Vec<CiRun>>;
 
     /// The HOST's own commit of a ref (`ls-remote` or the API, counted): what the release rules compare against, never a local
-    /// remote-tracking ref (Advisor1 R1).
+    /// remote-tracking ref.
     async fn ref_of(&self, repo: &HostRepo, r: &RefName) -> Answer<CommitId>;
 }

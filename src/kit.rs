@@ -53,7 +53,7 @@ impl FakeRepository {
         self
     }
 
-    /// Add a local ref. (Honest note, Advisor4 K4: `changed_paths` of this fake is the union of the commits of the range, newest change
+    /// Add a local ref. (Honest note: `changed_paths` of this fake is the union of the commits of the range, newest change
     /// wins, NOT a tree diff; a kind must give the tree diff of base against head.)
     #[must_use]
     pub fn with_ref(mut self, name: RefName, to: CommitId) -> Self {
