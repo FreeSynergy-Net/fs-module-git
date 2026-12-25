@@ -7,7 +7,10 @@
 //!
 //! Pattern: Strategy (kinds behind [`VersionControlRead`]) with Value objects. Deviation: none.
 
-use crate::{CommitId, CommitRange, GitRead, GitRefusal, Limit, RefName, TreePath};
+use crate::{
+    CommitId, CommitRange, DiffBounds, FileDiff, GitRead, GitRefusal, Limit, RefName, Status,
+    TreePath,
+};
 
 /// What kind of ref a name is.
 #[non_exhaustive]
@@ -121,6 +124,12 @@ pub trait VersionControlRead: GitRead {
     /// [`GitRefusal::UnknownCommit`], [`GitRefusal::UnknownPath`], [`GitRefusal::NotAFile`] for a folder, a link or a submodule.
     fn content(&self, at: &CommitId, path: &TreePath, ceiling: u32) -> Result<Content, GitRefusal>;
 
+    /// The working tree of a repository that has one: the paths that differ from the index and the head.
+    ///
+    /// # Errors
+    /// [`GitRefusal::NoWorktree`] for a bare repository, [`GitRefusal::TooMany`] over `limit` (never a cut list).
+    fn status(&self, limit: Limit) -> Result<Status, GitRefusal>;
+
     /// The diff of the one file `path` between the base and the head of `range` (no base: against nothing), as unified text.
     ///
     /// # Errors
@@ -203,78 +212,6 @@ impl Content {
             bytes,
             truncated,
             binary,
-        }
-    }
-}
-
-/// What happened to the one path between two commits.
-#[non_exhaustive]
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum DiffKind {
-    /// The path is new in the head.
-    Added,
-    /// The path is gone in the head.
-    Deleted,
-    /// Another object (or another kind of entry).
-    Modified,
-    /// The same object on both sides.
-    Unchanged,
-}
-
-/// The limits of one diff: the bytes and the lines of its text. A diff over either is refused, never cut.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct DiffBounds {
-    /// The most bytes of the unified text.
-    pub bytes: u32,
-    /// The most lines of the unified text.
-    pub lines: u32,
-}
-
-/// The diff of ONE path between two commits of a range (the base absent: against nothing).
-#[non_exhaustive]
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct FileDiff {
-    /// The base commit, when the range has one.
-    pub base: Option<CommitId>,
-    /// The head commit every new side was read from.
-    pub head: CommitId,
-    /// The path.
-    pub path: TreePath,
-    /// What happened.
-    pub change: DiffKind,
-    /// The size of the old side, when there is one.
-    pub old_size: Option<u64>,
-    /// The size of the new side, when there is one.
-    pub new_size: Option<u64>,
-    /// A side is not text (a NUL in its first 8 KiB or not valid UTF-8): there is no text, only the sizes.
-    pub binary: bool,
-    /// The unified diff (three lines of context); empty for a binary file, an unchanged file or a pure add of an empty file.
-    pub unified: String,
-}
-
-impl FileDiff {
-    /// A diff answer.
-    #[must_use]
-    #[allow(clippy::too_many_arguments)]
-    pub fn new(
-        base: Option<CommitId>,
-        head: CommitId,
-        path: TreePath,
-        change: DiffKind,
-        old_size: Option<u64>,
-        new_size: Option<u64>,
-        binary: bool,
-        unified: String,
-    ) -> Self {
-        Self {
-            base,
-            head,
-            path,
-            change,
-            old_size,
-            new_size,
-            binary,
-            unified,
         }
     }
 }

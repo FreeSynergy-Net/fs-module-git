@@ -17,6 +17,7 @@
 
 mod ci;
 mod commit_id;
+mod inspect;
 mod range_and_names;
 mod read;
 mod reads;
@@ -33,11 +34,12 @@ pub use ci::{
     PendingWhy, WorkflowRef,
 };
 pub use commit_id::{CommitId, HashKind};
+pub use inspect::{DiffBounds, DiffKind, FileDiff, Status, StatusClass, StatusEntry};
 pub use range_and_names::{CommitRange, HostRepo, Identity, Limit, RepoPath, TreePath};
 pub use read::{Ancestry, Change, ChangedPath, CommitFact, GitRead};
 pub use reads::{
-    Content, DiffBounds, DiffKind, EntryKind, FileDiff, FileEntry, Files, RefFact, RefKind, Refs,
-    VersionControlRead, is_hidden_path, looks_binary,
+    Content, EntryKind, FileEntry, Files, RefFact, RefKind, Refs, VersionControlRead,
+    is_hidden_path, looks_binary,
 };
 pub use ref_name::{RefName, RefPrefix};
 pub use refusal::{GitRefusal, HostRefusal, SetName, ValueRefusal};

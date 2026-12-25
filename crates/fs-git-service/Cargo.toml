@@ -15,7 +15,7 @@ fs-kernel-types = { version = "0.2.5", registry = "freesynergy" }
 # The one gix of the system (follow upstream, never a fork or a patch). Reads only: no network, no worktree writes, no credentials.
 # The line diff of one file as unified text (pure Rust, no program started).
 similar = { version = "2", default-features = false, features = ["text"] }
-gix = { version = "0.91.0", default-features = false, features = ["sha1", "sha256", "revision", "blob-diff", "index"] }
+gix = { version = "0.91.0", default-features = false, features = ["sha1", "sha256", "revision", "blob-diff", "index", "status"] }
 
 [dev-dependencies]
 tempfile = "3"

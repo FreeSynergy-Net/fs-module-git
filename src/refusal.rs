@@ -87,6 +87,8 @@ pub enum GitRefusal {
     DeclaredAway(SetName),
     /// The path is not in the tree at that commit (or is in the hidden set, which says the same).
     UnknownPath,
+    /// The repository has no working tree (it is bare): there is no status to tell.
+    NoWorktree,
     /// The path is a folder, a link or a submodule where a file was asked.
     NotAFile,
     /// The read failed in a way the caller cannot act on; the kind logs the detail, the answer carries none.
@@ -108,6 +110,7 @@ impl GitRefusal {
             Self::DeclaredAway(_) => "git-declared-away",
             Self::UnknownPath => "git-unknown-path",
             Self::NotAFile => "git-not-a-file",
+            Self::NoWorktree => "git-no-worktree",
             Self::Failed => "git-failed",
         }
     }
