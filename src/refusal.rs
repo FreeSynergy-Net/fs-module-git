@@ -85,6 +85,10 @@ pub enum GitRefusal {
     NoGitBinary,
     /// The kind does not offer this set.
     DeclaredAway(SetName),
+    /// The path is not in the tree at that commit (or is in the hidden set, which says the same).
+    UnknownPath,
+    /// The path is a folder, a link or a submodule where a file was asked.
+    NotAFile,
     /// The read failed in a way the caller cannot act on; the kind logs the detail, the answer carries none.
     Failed,
 }
@@ -102,6 +106,8 @@ impl GitRefusal {
             Self::MixedHash => "git-mixed-hash",
             Self::NoGitBinary => "git-no-binary",
             Self::DeclaredAway(_) => "git-declared-away",
+            Self::UnknownPath => "git-unknown-path",
+            Self::NotAFile => "git-not-a-file",
             Self::Failed => "git-failed",
         }
     }

@@ -7,6 +7,7 @@
 #![deny(missing_docs)]
 #![warn(clippy::pedantic)]
 
+mod browse;
 mod local;
 mod tree_walk;
 

@@ -19,6 +19,7 @@ mod ci;
 mod commit_id;
 mod range_and_names;
 mod read;
+mod reads;
 mod ref_name;
 mod refusal;
 mod text;
@@ -34,6 +35,10 @@ pub use ci::{
 pub use commit_id::{CommitId, HashKind};
 pub use range_and_names::{CommitRange, HostRepo, Identity, Limit, RepoPath, TreePath};
 pub use read::{Ancestry, Change, ChangedPath, CommitFact, GitRead};
+pub use reads::{
+    Content, EntryKind, FileEntry, Files, RefFact, RefKind, Refs, VersionControlRead,
+    is_hidden_path, looks_binary,
+};
 pub use ref_name::{RefName, RefPrefix};
 pub use refusal::{GitRefusal, HostRefusal, SetName, ValueRefusal};
 pub use text::{MAX_TEXT_BYTES, Subject, is_hidden};

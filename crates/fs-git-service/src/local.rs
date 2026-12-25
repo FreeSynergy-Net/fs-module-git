@@ -46,12 +46,12 @@ impl LocalRepository {
         Ok(Self { repo })
     }
 
-    fn local(&self) -> gix::Repository {
+    pub(crate) fn local(&self) -> gix::Repository {
         self.repo.to_thread_local()
     }
 
     /// The id as gix has it, after the hash kind of the id was checked against the repository's.
-    fn object_id(&self, id: &CommitId) -> Result<gix::ObjectId, GitRefusal> {
+    pub(crate) fn object_id(&self, id: &CommitId) -> Result<gix::ObjectId, GitRefusal> {
         let oid =
             gix::ObjectId::from_hex(id.as_str().as_bytes()).map_err(|_| GitRefusal::Failed)?;
         if oid.kind() != self.repo.to_thread_local().object_hash() {
@@ -60,12 +60,15 @@ impl LocalRepository {
         Ok(oid)
     }
 
-    fn commit_id(oid: impl AsRef<gix::oid>) -> Result<CommitId, GitRefusal> {
+    pub(crate) fn commit_id(oid: impl AsRef<gix::oid>) -> Result<CommitId, GitRefusal> {
         CommitId::new(&oid.as_ref().to_hex().to_string()).map_err(|_| GitRefusal::Failed)
     }
 
     /// The commit, or `UnknownCommit` when the repository has no such object (or it is no commit).
-    fn commit(repo: &gix::Repository, oid: gix::ObjectId) -> Result<gix::Commit<'_>, GitRefusal> {
+    pub(crate) fn commit(
+        repo: &gix::Repository,
+        oid: gix::ObjectId,
+    ) -> Result<gix::Commit<'_>, GitRefusal> {
         repo.find_commit(oid).map_err(|_| GitRefusal::UnknownCommit)
     }
 
