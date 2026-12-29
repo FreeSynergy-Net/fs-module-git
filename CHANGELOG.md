@@ -4,6 +4,10 @@ Moved from fs-lib-git@85c4658 (the head of its local `main`: GitHub `main` 22dcc
 
 Baseline: new library, no lockstep history (it was first written as `fs-kernel-git` in the interfaces repo, never released or tagged there; it was placed outside the kernel, named `fs-lib-git`); its own version and this file are the whole record.
 
+## Unreleased
+
+- Fixed (security; AI-written, Claude Sonnet 5.5): `fs-git-service` `LocalRepository::open` holds replace refs and the commit-graph OFF whatever the repository's own config says (`core.useReplaceRefs=false`, `gitoxide.objects.noReplace=true`, `core.commitGraph=false`) and refuses a shallow repository (`NotARepository`): a planted `refs/replace/..` or a crafted graph could change `ancestor`, `log` and `changed_paths`, a cut history could make a merge base lie. Rows: `tests/hostile_history.rs` (replace ref, a valid graph the config asks for, a shallow file).
+
 ## 0.2.0
 
 fs-module-git 0.2.0 and the new crate fs-git-service 0.2.0 (its first release, in lockstep with fs-module-git; the reading core: a local repository read through gix, in process; no git program, no network, no hook or configuration command ever runs). Pre-V1 working version, only lightly tested, may change. AI-written, Claude Sonnet 5.5.
