@@ -66,6 +66,7 @@ fn the_act_codes_are_distinct_and_the_set_word_is_fixed() {
         ActRefusal::NoGitBinary,
         ActRefusal::DeclaredAway(SetName::GitAct),
         ActRefusal::TimedOut,
+        ActRefusal::Unconfirmed,
         ActRefusal::Failed,
     ];
     let mut codes: Vec<&str> = all.iter().map(|r| r.code()).collect();

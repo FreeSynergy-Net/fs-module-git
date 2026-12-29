@@ -128,7 +128,8 @@ pub trait GitAct {
     /// cannot say it for any other ref.
     ///
     /// # Errors
-    /// [`ActRefusal`] with a stable code; nothing is changed on a refusal.
+    /// [`ActRefusal`] with a stable code. Nothing is changed on a refusal, except [`ActRefusal::Unconfirmed`]: the push was accepted but the
+    /// read-back did not confirm it, so the remote may have changed.
     fn push_branch(
         &self,
         to: &HostRepo,
@@ -143,7 +144,8 @@ pub trait GitAct {
     /// [`ActRefusal::Raced`] means nothing was changed. The caller stops and reports; it never retries.
     ///
     /// # Errors
-    /// [`ActRefusal`] with a stable code; nothing is changed on a refusal.
+    /// [`ActRefusal`] with a stable code. Nothing is changed on a refusal, except [`ActRefusal::Unconfirmed`]: the push was accepted but the
+    /// read-back did not confirm it, so the remote may have changed.
     fn advance_fast_forward(
         &self,
         to: &HostRepo,
@@ -156,6 +158,7 @@ pub trait GitAct {
     /// unchanged.
     ///
     /// # Errors
-    /// [`ActRefusal`] with a stable code; nothing is changed on a refusal.
+    /// [`ActRefusal`] with a stable code. Nothing is changed on a refusal, except [`ActRefusal::Unconfirmed`]: the push was accepted but the
+    /// read-back did not confirm it, so the remote may have changed.
     fn tag_annotated(&self, to: &HostRepo, tag: &TagRequest) -> Result<Pushed, ActRefusal>;
 }

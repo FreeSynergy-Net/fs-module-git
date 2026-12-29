@@ -173,6 +173,9 @@ pub enum ActRefusal {
     DeclaredAway(SetName),
     /// The act took longer than the seconds ceiling.
     TimedOut,
+    /// The push was accepted, but the read-back of the remote did not confirm it (the remote may have changed): the caller stops and reads
+    /// the remote; it never assumes either outcome.
+    Unconfirmed,
     /// The act failed in a way the caller cannot act on; the kind logs the detail, the answer carries none.
     Failed,
 }
@@ -192,6 +195,7 @@ impl ActRefusal {
             Self::NoGitBinary => "act-no-binary",
             Self::DeclaredAway(_) => "act-declared-away",
             Self::TimedOut => "act-timed-out",
+            Self::Unconfirmed => "act-unconfirmed",
             Self::Failed => "act-failed",
         }
     }
