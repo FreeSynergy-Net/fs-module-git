@@ -1,11 +1,11 @@
 //! The set `git.act`: the three acts the land path and the release need, as CHECKED values and refusals. No URL, token, path or command
 //! line is an argument or an answer: the kind finds the remote of a [`HostRepo`] in its own reviewed row and owns the credential lease.
 //!
-//! * [`UnreviewedBranch`]: a branch under `refs/heads/unreviewed/` (the only branch a push may create or move without a fast-forward rule).
+//! * [`UnreviewedBranch`]: a branch under `refs/heads/unreviewed/` (the only branch a push may rewrite, and only under a lease on the head the caller read).
 //! * [`Branch`]: any branch (`refs/heads/..`), advanced by fast-forward only.
 //! * [`TagRequest`]: an annotated tag at a commit, with its message and tagger.
-//! * [`GitAct`]: `push_branch`, `advance_fast_forward`, `tag_annotated`. No force, no delete, no `--tags`/`--all`/`--mirror`, no remote name:
-//!   the words cannot say them.
+//! * [`GitAct`]: `push_branch`, `advance_fast_forward`, `tag_annotated`. No delete, no `--tags`/`--all`/`--mirror`, no remote name, no
+//!   unleased force: the words cannot say them.
 //!
 //! Who may land or tag is the door's rule, the same for every kind; this trait checks only what is true of git.
 //!
@@ -121,9 +121,11 @@ pub struct Pushed {
 /// The set `git.act` on a LOCAL repository towards the remote of a host repository. Every word is one plain, non-forced push of one
 /// explicit refspec; the answer is the remote's own report.
 pub trait GitAct {
-    /// Create `branch` on the remote at `commit`, or move it forward when `commit` descends from its head. Only under
-    /// `refs/heads/unreviewed/`. A draft that cannot fast-forward is refused ([`ActRefusal::NotFastForward`]); the caller uses a NEW
-    /// branch name (the way is never a force).
+    /// Put `branch` on the remote at `commit`, only under `refs/heads/unreviewed/`. `expected_old` is the head the caller READ:
+    /// `None` means the branch must not exist yet, `Some(head)` means the remote's head must still be `head`. The kind makes both a
+    /// lease on the remote (a compare-and-swap), so one session never overwrites another's draft, and a mismatch is
+    /// [`ActRefusal::Raced`] with nothing changed. This is the ONE act that may rewrite history (a draft is rebased), and the type
+    /// cannot say it for any other ref.
     ///
     /// # Errors
     /// [`ActRefusal`] with a stable code; nothing is changed on a refusal.
@@ -131,6 +133,7 @@ pub trait GitAct {
         &self,
         to: &HostRepo,
         branch: &UnreviewedBranch,
+        expected_old: Option<&CommitId>,
         commit: &CommitId,
     ) -> Result<Pushed, ActRefusal>;
 
