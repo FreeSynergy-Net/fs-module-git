@@ -55,13 +55,20 @@ fn for_github(request: &str, organisations: &str) -> bool {
         && path.is_some_and(|p| in_organisation(p, organisations))
 }
 
-/// The path of the repository (`<organisation>/<name>.git`) starts with one of the listed organisations, exactly.
+/// The path of the repository (`<organisation>/<name>.git`) starts with one of the listed organisations, exactly, and holds nothing a
+/// client could turn into another path: no `%` (an encoded dot or slash), no `\\`, no empty segment and no `.` or `..` segment.
 fn in_organisation(path: &str, organisations: &str) -> bool {
-    path.split_once('/').is_some_and(|(first, rest)| {
-        !rest.is_empty()
-            && organisations
-                .split(',')
-                .any(|o| !o.is_empty() && o == first)
+    if path.contains(['%', '\\'])
+        || path
+            .split('/')
+            .any(|s| s.is_empty() || s == "." || s == "..")
+    {
+        return false;
+    }
+    path.split_once('/').is_some_and(|(first, _)| {
+        organisations
+            .split(',')
+            .any(|o| !o.is_empty() && o == first)
     })
 }
 
@@ -182,6 +189,48 @@ mod tests {
             (
                 "get",
                 "protocol=https\nhost=github.com\npath=FreeSynergy-Net/\n\n",
+                Some("t"),
+                ORGS,
+            ),
+            (
+                "get",
+                "protocol=https\nhost=github.com\npath=FreeSynergy-Net/../other/x.git\n\n",
+                Some("t"),
+                ORGS,
+            ),
+            (
+                "get",
+                "protocol=https\nhost=github.com\npath=FreeSynergy-Net/./x.git\n\n",
+                Some("t"),
+                ORGS,
+            ),
+            (
+                "get",
+                "protocol=https\nhost=github.com\npath=FreeSynergy-Net/%2e%2e/other/x.git\n\n",
+                Some("t"),
+                ORGS,
+            ),
+            (
+                "get",
+                "protocol=https\nhost=github.com\npath=FreeSynergy-Net/a%2Fb.git\n\n",
+                Some("t"),
+                ORGS,
+            ),
+            (
+                "get",
+                "protocol=https\nhost=github.com\npath=FreeSynergy-Net//x.git\n\n",
+                Some("t"),
+                ORGS,
+            ),
+            (
+                "get",
+                "protocol=https\nhost=github.com\npath=FreeSynergy-Net/a\\b.git\n\n",
+                Some("t"),
+                ORGS,
+            ),
+            (
+                "get",
+                "protocol=https\nhost=github.com\npath=./FreeSynergy-Net/x.git\n\n",
                 Some("t"),
                 ORGS,
             ),
