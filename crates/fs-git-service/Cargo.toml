@@ -1,7 +1,7 @@
 [package]
 name = "fs-git-service"
 description = "The reading core and the service of the module git: version-control.* reads of a local repository through gix, in process (no git program, no network, no hook or config command ever runs)"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 authors = ["FreeSynergy <support@freesynergy.net>"]
