@@ -6,7 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use fs_kernel_types::Utc;
+use fs_core_time::Utc;
 use fs_module_git::{
     Ancestry, ChangedPath, CommitFact, CommitId, CommitRange, GitRead, GitRefusal, Identity, Limit,
     RefName, RepoPath, Subject,

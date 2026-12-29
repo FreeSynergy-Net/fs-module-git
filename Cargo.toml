@@ -12,7 +12,7 @@ publish = ["freesynergy"]
 [dependencies]
 async-trait = "0.1"
 # The instant of a read and of a commit (`Utc`); the clock itself is the kind's, never this crate's.
-fs-kernel-types = { version = "0.2.5", registry = "freesynergy" }
+fs-core-time = { version = "0.4.0", registry = "freesynergy" }
 
 [features]
 # The conformance kit every kind of `GitRead` must pass, and the fakes (a fake repository and a fake host). Test equipment: off by default.
