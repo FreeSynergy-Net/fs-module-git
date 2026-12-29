@@ -23,4 +23,4 @@ fs-module-git = { path = ".", features = ["kit"] }
 tokio = { version = "1", default-features = false, features = ["macros", "rt"] }
 
 [workspace]
-members = [".", "crates/fs-git-service"]
+members = [".", "crates/fs-git-service", "crates/fs-git-credential-helper"]
