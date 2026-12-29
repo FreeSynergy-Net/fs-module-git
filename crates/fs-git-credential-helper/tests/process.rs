@@ -18,6 +18,7 @@ fn run(args: &[&str], stdin: &str, lease: Option<&str>) -> (i32, String, String)
     if let Some(lease) = lease {
         command.env("FS_GIT_LEASE", lease);
     }
+    command.env("FS_GIT_ORGANISATIONS", "FreeSynergy-Net");
     let mut child = command.spawn().expect("the program starts");
     child
         .stdin
@@ -37,7 +38,7 @@ fn run(args: &[&str], stdin: &str, lease: Option<&str>) -> (i32, String, String)
 fn github_com_gets_the_token_on_standard_output_only() {
     let (code, out, err) = run(
         &["get"],
-        "protocol=https\nhost=github.com\n\n",
+        "protocol=https\nhost=github.com\npath=FreeSynergy-Net/rows.git\n\n",
         Some(SECRET),
     );
     assert_eq!(code, 0);
@@ -48,8 +49,10 @@ fn github_com_gets_the_token_on_standard_output_only() {
 #[test]
 fn another_host_gets_nothing() {
     for request in [
-        "protocol=https\nhost=evil.example\n\n",
-        "protocol=http\nhost=github.com\n\n",
+        "protocol=https\nhost=evil.example\npath=FreeSynergy-Net/rows.git\n\n",
+        "protocol=https\nhost=github.com\npath=someone/else.git\n\n",
+        "protocol=https\nhost=github.com\n\n",
+        "protocol=http\nhost=github.com\npath=FreeSynergy-Net/rows.git\n\n",
         "host=github.com\n\n",
     ] {
         let (code, out, err) = run(&["get"], request, Some(SECRET));
@@ -66,7 +69,7 @@ fn store_and_erase_do_nothing_and_no_lease_is_no_answer() {
     for command in ["store", "erase"] {
         let (code, out, err) = run(
             &[command],
-            "protocol=https\nhost=github.com\nusername=x\npassword=y\n\n",
+            "protocol=https\nhost=github.com\npath=FreeSynergy-Net/rows.git\nusername=x\npassword=y\n\n",
             Some(SECRET),
         );
         assert_eq!(
@@ -75,7 +78,11 @@ fn store_and_erase_do_nothing_and_no_lease_is_no_answer() {
             "{command}"
         );
     }
-    let (code, out, _) = run(&["get"], "protocol=https\nhost=github.com\n\n", None);
+    let (code, out, _) = run(
+        &["get"],
+        "protocol=https\nhost=github.com\npath=FreeSynergy-Net/rows.git\n\n",
+        None,
+    );
     assert_eq!((code, out.is_empty()), (1, true));
     let (code, ..) = run(&[], "", Some(SECRET));
     assert_eq!(code, 1);

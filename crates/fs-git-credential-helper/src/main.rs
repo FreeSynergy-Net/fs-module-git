@@ -7,7 +7,7 @@
 use std::io::{Read, Write};
 use std::process::ExitCode;
 
-use fs_git_credential_helper::{LEASE_VARIABLE, MAX_REQUEST_BYTES, answer};
+use fs_git_credential_helper::{LEASE_VARIABLE, MAX_REQUEST_BYTES, ORGANISATIONS_VARIABLE, answer};
 
 fn main() -> ExitCode {
     let Some(command) = std::env::args().nth(1) else {
@@ -26,7 +26,8 @@ fn main() -> ExitCode {
         return ExitCode::from(1);
     }
     let lease = std::env::var(LEASE_VARIABLE).ok();
-    match answer(&command, &request, lease.as_deref()) {
+    let organisations = std::env::var(ORGANISATIONS_VARIABLE).unwrap_or_default();
+    match answer(&command, &request, lease.as_deref(), &organisations) {
         Some(text) if std::io::stdout().write_all(text.as_bytes()).is_ok() => ExitCode::SUCCESS,
         _ => ExitCode::from(1),
     }

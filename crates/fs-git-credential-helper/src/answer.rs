@@ -4,6 +4,8 @@
 
 /// The environment variable the caller sets in the child it starts (the act kind of `fs-git-host-local`).
 pub const LEASE_VARIABLE: &str = "FS_GIT_LEASE";
+/// The environment variable that lists the organisations whose repositories get the token (a comma list; not a secret).
+pub const ORGANISATIONS_VARIABLE: &str = "FS_GIT_ORGANISATIONS";
 /// The only host that gets the token.
 pub const HOST: &str = "github.com";
 /// The user name GitHub accepts with a token.
@@ -24,10 +26,10 @@ fn plain_token(token: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
 }
 
-/// `true` when the request names `https` and exactly `github.com`. The request ends at the first empty line; more than 32 lines, a line
+/// `true` when the request names `https`, exactly `github.com` and a path of a listed organisation. The request ends at the first empty line; more than 32 lines, a line
 /// without `=`, or a repeated `protocol` or `host` refuses it.
-fn for_github(request: &str) -> bool {
-    let (mut protocol, mut host) = (None, None);
+fn for_github(request: &str, organisations: &str) -> bool {
+    let (mut protocol, mut host, mut path) = (None, None, None);
     for (n, line) in request.lines().enumerate() {
         if line.is_empty() {
             break;
@@ -41,19 +43,38 @@ fn for_github(request: &str) -> bool {
         let slot = match key {
             "protocol" => &mut protocol,
             "host" => &mut host,
+            "path" => &mut path,
             _ => continue,
         };
         if slot.replace(value).is_some() {
             return false;
         }
     }
-    protocol == Some("https") && host == Some(HOST)
+    protocol == Some("https")
+        && host == Some(HOST)
+        && path.is_some_and(|p| in_organisation(p, organisations))
 }
 
-/// What to write to standard output for `command` and `request` with this `lease`, or `None` for no answer. Only `get` answers.
+/// The path of the repository (`<organisation>/<name>.git`) starts with one of the listed organisations, exactly.
+fn in_organisation(path: &str, organisations: &str) -> bool {
+    path.split_once('/').is_some_and(|(first, rest)| {
+        !rest.is_empty()
+            && organisations
+                .split(',')
+                .any(|o| !o.is_empty() && o == first)
+    })
+}
+
+/// What to write to standard output for `command` and `request` with this `lease`, or `None` for no answer. Only `get` answers, and only
+/// for a repository path of one of the `organisations` (the caller asks git to send the path: `credential.useHttpPath`).
 #[must_use]
-pub fn answer(command: &str, request: &str, lease: Option<&str>) -> Option<String> {
-    if command != "get" || !for_github(request) {
+pub fn answer(
+    command: &str,
+    request: &str,
+    lease: Option<&str>,
+    organisations: &str,
+) -> Option<String> {
+    if command != "get" || !for_github(request, organisations) {
         return None;
     }
     let token = lease.filter(|t| plain_token(t))?;
@@ -64,67 +85,128 @@ pub fn answer(command: &str, request: &str, lease: Option<&str>) -> Option<Strin
 mod tests {
     use super::answer;
 
-    const GET: &str = "protocol=https\nhost=github.com\n\n";
+    const GET: &str = "protocol=https\nhost=github.com\npath=FreeSynergy-Net/rows.git\n\n";
+    const ORGS: &str = "FreeSynergy-Net,Other-Org";
 
     #[test]
-    fn only_get_for_https_github_com_with_a_plain_token_answers() {
+    fn only_get_for_https_github_com_and_a_listed_organisation_with_a_plain_token_answers() {
         assert_eq!(
-            answer("get", GET, Some("tok_en-1")).as_deref(),
+            answer("get", GET, Some("tok_en-1"), ORGS).as_deref(),
             Some("username=x-access-token\npassword=tok_en-1\n")
         );
         assert_eq!(
             answer(
                 "get",
-                "protocol=https\nhost=github.com\npath=a/b\nusername=x\n\nignored",
-                Some("t")
+                "protocol=https\nhost=github.com\npath=Other-Org/a.git\nusername=x\n\nignored",
+                Some("t"),
+                ORGS
             )
             .as_deref(),
             Some("username=x-access-token\npassword=t\n")
+        );
+        // git may write the lines with a carriage return: harmless, the value is read without it
+        assert!(
+            answer(
+                "get",
+                "protocol=https\r\nhost=github.com\r\npath=FreeSynergy-Net/rows.git\r\n\r\n",
+                Some("t"),
+                ORGS
+            )
+            .is_some()
         );
     }
 
     #[test]
     fn everything_else_has_no_answer() {
-        for (command, request, lease) in [
-            ("store", GET, Some("t")),
-            ("erase", GET, Some("t")),
-            ("get", "protocol=http\nhost=github.com\n\n", Some("t")),
-            ("get", "protocol=https\nhost=evil.example\n\n", Some("t")),
+        let other = "protocol=https\nhost=github.com\npath=someone/else.git\n\n";
+        for (command, request, lease, orgs) in [
+            ("store", GET, Some("t"), ORGS),
+            ("erase", GET, Some("t"), ORGS),
             (
                 "get",
-                "protocol=https\nhost=github.com.evil.example\n\n",
+                "protocol=http\nhost=github.com\npath=FreeSynergy-Net/rows.git\n\n",
                 Some("t"),
+                ORGS,
             ),
-            ("get", "protocol=https\nhost=GitHub.com\n\n", Some("t")),
             (
                 "get",
-                "protocol=https\nhost=github.com\nhost=evil.example\n\n",
+                "protocol=https\nhost=evil.example\npath=FreeSynergy-Net/rows.git\n\n",
                 Some("t"),
+                ORGS,
+            ),
+            (
+                "get",
+                "protocol=https\nhost=github.com.evil.example\npath=FreeSynergy-Net/rows.git\n\n",
+                Some("t"),
+                ORGS,
+            ),
+            (
+                "get",
+                "protocol=https\nhost=GitHub.com\npath=FreeSynergy-Net/rows.git\n\n",
+                Some("t"),
+                ORGS,
+            ),
+            (
+                "get",
+                "protocol=https\nhost=github.com\nhost=evil.example\npath=FreeSynergy-Net/rows.git\n\n",
+                Some("t"),
+                ORGS,
             ),
             (
                 "get",
                 "protocol=https\nhost=github.com\nnonsense\n\n",
                 Some("t"),
+                ORGS,
             ),
-            ("get", "host=github.com\n\n", Some("t")),
-            ("get", "", Some("t")),
-            ("get", GET, None),
-            ("get", GET, Some("")),
-            ("get", GET, Some("a b")),
-            ("get", GET, Some("a\nusername=evil")),
-            ("get", GET, Some(&"a".repeat(257))),
+            ("get", "host=github.com\n\n", Some("t"), ORGS),
+            ("get", "", Some("t"), ORGS),
+            (
+                "get",
+                "protocol=https\nhost=github.com\n\n",
+                Some("t"),
+                ORGS,
+            ),
+            ("get", other, Some("t"), ORGS),
+            (
+                "get",
+                "protocol=https\nhost=github.com\npath=FreeSynergy-Net-evil/rows.git\n\n",
+                Some("t"),
+                ORGS,
+            ),
+            (
+                "get",
+                "protocol=https\nhost=github.com\npath=FreeSynergy-Net\n\n",
+                Some("t"),
+                ORGS,
+            ),
+            (
+                "get",
+                "protocol=https\nhost=github.com\npath=FreeSynergy-Net/\n\n",
+                Some("t"),
+                ORGS,
+            ),
+            ("get", GET, Some("t"), ""),
+            ("get", GET, Some("t"), ",,"),
+            ("get", GET, None, ORGS),
+            ("get", GET, Some(""), ORGS),
+            ("get", GET, Some("a b"), ORGS),
+            ("get", GET, Some("a\nusername=evil"), ORGS),
+            ("get", GET, Some(&"a".repeat(257)), ORGS),
         ] {
             assert_eq!(
-                answer(command, request, lease),
+                answer(command, request, lease, orgs),
                 None,
-                "{command} {request:?} {lease:?}"
+                "{command} {request:?} {lease:?} {orgs:?}"
             );
         }
     }
 
     #[test]
     fn a_request_over_32_lines_is_refused() {
-        let long = format!("protocol=https\nhost=github.com\n{}\n", "x=y\n".repeat(40));
-        assert_eq!(answer("get", &long, Some("t")), None);
+        let long = format!(
+            "protocol=https\nhost=github.com\npath=FreeSynergy-Net/rows.git\n{}\n",
+            "x=y\n".repeat(40)
+        );
+        assert_eq!(answer("get", &long, Some("t"), ORGS), None);
     }
 }

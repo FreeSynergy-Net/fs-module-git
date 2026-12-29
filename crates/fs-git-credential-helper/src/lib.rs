@@ -9,4 +9,4 @@
 
 mod answer;
 
-pub use answer::{HOST, LEASE_VARIABLE, MAX_REQUEST_BYTES, USER, answer};
+pub use answer::{HOST, LEASE_VARIABLE, MAX_REQUEST_BYTES, ORGANISATIONS_VARIABLE, USER, answer};
