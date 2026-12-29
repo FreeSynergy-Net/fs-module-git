@@ -69,7 +69,8 @@ pub struct TagRequest {
     pub commit: CommitId,
     /// The tag message, one line.
     pub message: Subject,
-    /// Who the tag says made it.
+    /// Who the tag says made it. The kind sets this identity on the tag or refuses the call: it never takes another one from the
+    /// repository's or the machine's own settings.
     pub tagger: Identity,
 }
 
@@ -120,8 +121,9 @@ pub struct Pushed {
 /// The set `git.act` on a LOCAL repository towards the remote of a host repository. Every word is one plain, non-forced push of one
 /// explicit refspec; the answer is the remote's own report.
 pub trait GitAct {
-    /// Create or move `branch` on the remote to `commit`. No fast-forward rule (a draft branch may be rewritten), but only under
-    /// `refs/heads/unreviewed/`.
+    /// Create `branch` on the remote at `commit`, or move it forward when `commit` descends from its head. Only under
+    /// `refs/heads/unreviewed/`. A draft that cannot fast-forward is refused ([`ActRefusal::NotFastForward`]); the caller uses a NEW
+    /// branch name (the way is never a force).
     ///
     /// # Errors
     /// [`ActRefusal`] with a stable code; nothing is changed on a refusal.
@@ -133,8 +135,9 @@ pub trait GitAct {
     ) -> Result<Pushed, ActRefusal>;
 
     /// Move `branch` on the remote from `expected_old` to `new`, by fast-forward only: `expected_old` must be an ancestor of `new`
-    /// ([`ActRefusal::NotFastForward`]) and the remote's head before the act must be `expected_old` ([`ActRefusal::Raced`]: the caller
-    /// stops and reports, it never retries).
+    /// ([`ActRefusal::NotFastForward`]) and the remote's head must still be `expected_old` when the push lands: the kind makes that a
+    /// compare-and-swap on the remote (a lease on the expected head, which with the ancestor check can only fast-forward), so
+    /// [`ActRefusal::Raced`] means nothing was changed. The caller stops and reports; it never retries.
     ///
     /// # Errors
     /// [`ActRefusal`] with a stable code; nothing is changed on a refusal.
