@@ -1,19 +1,25 @@
-# Release of the library fs-module-git on a version tag (fs-release caller, pinned; library mode: no packages, Pre-release with the CHANGELOG section).
+# Release of the library fs-module-git on a version tag (a library: no binaries, no packages, no signature, no secrets; the Pre-release notes are the CHANGELOG section of the tag; fs-release caller, pinned).
 name: release
 on:
-  push: { tags: ["v*"] }
+  push:
+    tags: ["v*"]
+
 permissions:
-  actions: read
-  contents: write
-  id-token: write
-  attestations: write
-  packages: write
+  contents: read
+
 jobs:
   release:
-    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@272552a4c04d554c18ef919451bc7e5f50f7ffc5
+    # the called workflow can only have the rights its caller grants, and GitHub refuses the whole run at startup when a job of it asks for more than the caller gives:
+    # the central release.yml (all its kinds, its nested _release-* workflows) asks for contents: write (the release), actions: read (the check run of the tag),
+    # id-token: write + attestations: write (the attestation of the files) and packages: write (the container job).
+    permissions:
+      actions: read
+      contents: write
+      id-token: write
+      attestations: write
+      packages: write
+    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@d31aa75d8cef5cf8a90b232835ea85e70825ac09
     with:
-      kind: library
+      kind: library                  # library mode must be asked for; an empty `binaries` without it is an error
+      # binaries stays EMPTY
       name: fs-module-git
-    secrets:
-      GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
-      GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
