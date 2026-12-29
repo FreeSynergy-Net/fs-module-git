@@ -6,6 +6,8 @@ Baseline: new library, no lockstep history (it was first written as `fs-kernel-g
 
 ## Unreleased
 
+- Added (the set `git.act`, additive; AI-written, Claude Sonnet 5.5; SECURITY class): the trait `GitAct` (`push_branch` only under `refs/heads/unreviewed/`, `advance_fast_forward` with the expected old head, `tag_annotated`), the checked values `UnreviewedBranch`, `Branch`, `TagRequest`, the answer `Pushed`, the refusal `ActRefusal` (codes `act-*`), `SetName::GitAct` (`git.act`) and `ValueRefusal::NotAnActRef`. No force, no delete, no remote name, no URL, no token in any argument or answer. The first kind is the OS-git act kind in `fs-git-host-local` (a later head); the version of the next release is decided then (additive, so a minor).
+
 - Fixed (security; AI-written, Claude Sonnet 5.5): `fs-git-service` `LocalRepository::open` holds replace refs and the commit-graph OFF whatever the repository's own config says (`core.useReplaceRefs=false`, `gitoxide.objects.noReplace=true`, `core.commitGraph=false`) and refuses a shallow repository (`NotARepository`): a planted `refs/replace/..` or a crafted graph could change `ancestor`, `log` and `changed_paths`, a cut history could make a merge base lie. Rows: `tests/hostile_history.rs` (replace ref, a valid graph the config asks for, a shallow file).
 
 ## 0.2.0
