@@ -180,6 +180,8 @@ pub enum ActRefusal {
     NoGitBinary,
     /// The kind does not offer this set.
     DeclaredAway(SetName),
+    /// A path to remove is not a file of the parent commit (it is missing or it is a folder): a removal is never a silent no-op.
+    UnknownPath,
     /// The act took longer than the seconds ceiling.
     TimedOut,
     /// The push was accepted, but the read-back of the remote did not confirm it (the remote may have changed): the caller stops and reads
@@ -203,6 +205,7 @@ impl ActRefusal {
             Self::HostRefused => "act-host-refused",
             Self::NoGitBinary => "act-no-binary",
             Self::DeclaredAway(_) => "act-declared-away",
+            Self::UnknownPath => "act-unknown-path",
             Self::TimedOut => "act-timed-out",
             Self::Unconfirmed => "act-unconfirmed",
             Self::Failed => "act-failed",

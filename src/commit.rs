@@ -76,7 +76,7 @@ impl TreeChange {
         &self.files
     }
 
-    /// The paths to remove from the parent's tree (a path that is not there stays a no-op).
+    /// The paths to remove from the parent's tree (each must be a file of the parent: otherwise the commit is refused with `UnknownPath`).
     #[must_use]
     pub fn removes(&self) -> &[TreePath] {
         &self.removes
@@ -110,7 +110,8 @@ pub trait GitCommit {
     /// The author and the committer are the identity of the kind. Nothing is pushed and no ref moves: the caller gets the id and decides.
     ///
     /// # Errors
-    /// [`ActRefusal::UnknownCommit`] when the repository does not have `parent`; [`ActRefusal::UnsafeConfig`] for a repository configuration
+    /// [`ActRefusal::UnknownCommit`] when the repository does not have `parent`; [`ActRefusal::UnknownPath`] when a path to remove is not a
+    /// file of `parent` (a removal never passes as a silent no-op); [`ActRefusal::UnsafeConfig`] for a repository configuration
     /// an act refuses; [`ActRefusal::TimedOut`], [`ActRefusal::NoGitBinary`], [`ActRefusal::Failed`].
     fn commit_files(
         &self,
