@@ -1,0 +1,12 @@
+[package]
+name = "fs-git-credential-helper"
+description = "The one credential helper program of the git act kind: answers the git credential protocol for https://github.com with the lease token the caller put into the child's environment, and for nothing else; the token is never logged"
+version = "0.3.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+authors = ["FreeSynergy <support@freesynergy.net>"]
+repository = "https://github.com/FreeSynergy-Net/fs-module-git"
+rust-version = "1.95"
+publish = ["freesynergy"]
+
+[dependencies]

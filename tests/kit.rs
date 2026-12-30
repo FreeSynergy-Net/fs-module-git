@@ -3,7 +3,7 @@
 //! Intended mutants: `FakeRepository::log` cuts a long range to the limit (`the_kit_catches_a_cut_list`); the ancestor check drops the
 //! hash-kind check (`the_fake_passes_the_kit`).
 
-use fs_kernel_types::Utc;
+use fs_core_time::Utc;
 use fs_module_git::kit::{FakeHost, FakeRepository, Fixture, run_git_read_conformance};
 use fs_module_git::{
     Ancestry, Answer, Change, ChangedPath, CiScope, CommitFact, CommitId, CommitRange, Cost,

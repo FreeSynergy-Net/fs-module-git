@@ -2,7 +2,7 @@
 //!
 //! Pattern: Strategy (kinds behind one trait) with Value objects for everything that crosses it.
 
-use fs_kernel_types::Utc;
+use fs_core_time::Utc;
 
 use crate::commit_id::CommitId;
 use crate::range_and_names::{CommitRange, Identity, Limit, TreePath};
