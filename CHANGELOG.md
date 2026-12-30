@@ -4,7 +4,7 @@ Moved from fs-lib-git@85c4658 (the head of its local `main`: GitHub `main` 22dcc
 
 Baseline: new library, no lockstep history (it was first written as `fs-kernel-git` in the interfaces repo, never released or tagged there; it was placed outside the kernel, named `fs-lib-git`); its own version and this file are the whole record.
 
-## Unreleased (0.4.0)
+## 0.4.0
 
 - Added (the set `git.remote`, additive; AI-written, Claude Sonnet 5.5; SECURITY class: release land and tag read it): the trait `RemoteRead` with the one word `remote_ref(to, full_ref)`: what a host says a full `refs/heads/..` or `refs/tags/..` name points at, as `Option<RemoteRef>`: `None` = the ref does not exist (a tag name is free), `Commit` (a branch or a lightweight tag), `AnnotatedTag { tag, commit }` (peeled one level), `Other` (a tag of a tag, a tree or a blob: exists, never free, never a commit). A snapshot, never a lock: writes go through the lease of `advance_fast_forward` and `tag_annotated`. `SetName::GitRemote` (`git.remote`), `is_branch_or_tag`; the kit has `FakeRemote`, `RemoteFixture` and `run_remote_read_conformance` (branch, lightweight tag, annotated tag, tag of a tag, missing name, prefix of an existing name, a ref outside heads and tags) that every kind passes.
 

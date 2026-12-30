@@ -255,11 +255,11 @@ checksum = "7030449c278153e20515d7ee951f1f34d137c3f8b97ecebd810115bd0dd7af81"
 
 [[package]]
 name = "fs-git-credential-helper"
-version = "0.3.0"
+version = "0.4.0"
 
 [[package]]
 name = "fs-git-service"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "fs-core-time",
  "fs-module-git",
@@ -270,7 +270,7 @@ dependencies = [
 
 [[package]]
 name = "fs-module-git"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "async-trait",
  "fs-core-time",

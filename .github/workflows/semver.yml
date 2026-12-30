@@ -27,4 +27,4 @@ jobs:
         uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@20f5a8d9a50ff5f8c87a7b9b72dcf3d6b15b680f
         with:
           package: fs-module-git
-          version: "0.3.0"
+          version: "0.4.0"
