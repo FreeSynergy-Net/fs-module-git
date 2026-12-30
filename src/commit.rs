@@ -49,14 +49,23 @@ impl TreeChange {
                 return Err(ValueRefusal::BadPath);
             }
         }
-        // a file under a path that is itself a file (a/b and a/b/c) cannot be one tree
-        let all: Vec<&[u8]> = paths.map(TreePath::as_bytes).collect();
-        for a in &all {
-            for b in &all {
-                if b.len() > a.len() && b.starts_with(a) && b[a.len()] == b'/' {
-                    return Err(ValueRefusal::BadPath);
-                }
-            }
+        // a file under a path that is itself a file (a/b and a/b/c) cannot be one tree: sorted with `/` first, a folder's name is followed
+        // directly by its children, so comparing NEIGHBOURS finds every clash
+        let mut keys: Vec<Vec<u8>> = paths
+            .map(|p| {
+                p.as_bytes()
+                    .iter()
+                    .map(|b| if *b == b'/' { 0 } else { *b })
+                    .collect()
+            })
+            .collect();
+        keys.sort();
+        if keys.windows(2).any(|pair| {
+            pair[1].len() > pair[0].len()
+                && pair[1].starts_with(&pair[0])
+                && pair[1][pair[0].len()] == 0
+        }) {
+            return Err(ValueRefusal::BadPath);
         }
         Ok(Self { files, removes })
     }

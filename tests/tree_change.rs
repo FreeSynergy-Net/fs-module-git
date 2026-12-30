@@ -51,6 +51,12 @@ fn a_path_twice_or_a_file_and_a_folder_of_one_name_is_refused() {
         TreeChange::new(vec![file("a/b")], vec![path("a")]),
         Err(ValueRefusal::BadPath)
     );
+    // a name that sorts between a folder and its children is no clash, and the clash is found across it
+    assert!(TreeChange::new(vec![file("a"), file("a-b"), file("a.c")], vec![]).is_ok());
+    assert_eq!(
+        TreeChange::new(vec![file("a"), file("a-b"), file("a/c")], vec![]),
+        Err(ValueRefusal::BadPath)
+    );
 }
 
 #[test]
