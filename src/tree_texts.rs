@@ -1,5 +1,6 @@
-//! A whole tree of TEXT files, read from one commit through [`VersionControlRead`] (bounded, never cut), and the change that turns one such
-//! tree into another. The registry index writer uses both: the deployed index is read at the fetched head, the generated files are the
+//! A whole tree of files, read from one commit through [`VersionControlRead`] (bounded, never cut): as TEXT by `read_tree_texts` and as raw
+//! BYTES by `read_tree_bytes` (a tree with binary files), and the change that turns one such tree into another (`change_between`, and
+//! `change_between_bytes` for the bytes read). The registry index writer uses both: the deployed index is read at the fetched head, the generated files are the
 //! wanted tree, and [`change_between`] is what `publish_files` commits.
 //!
 //! Pattern: Facade over the reads of one snapshot; Value objects.
