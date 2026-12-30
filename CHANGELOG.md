@@ -6,6 +6,8 @@ Baseline: new library, no lockstep history (it was first written as `fs-kernel-g
 
 ## 0.4.0
 
+- Note: 0.3.0 was never released (no tag, no crate); the changes listed under 0.3.0 below ship for the first time with 0.4.0, together with the changes of this section.
+
 - Added (the set `git.fetch` and the step `publish_files`, additive; AI-written, Claude Sonnet 5.5; SECURITY class): the trait `GitFetch::fetch_head(from, branch)` brings the objects of a branch head on the host into the local repository (no ref moves; `None` when the branch does not exist). `publish_files(kind, to, branch, change, message)` is the publish step of a generated file set (the registry index): fetch the head, ONE commit from the checked `TreeChange` on it, `advance_fast_forward` under a lease on the fetched head; no retry (`PublishRefusal::Step(Raced)` ends the call), a missing branch is `NoHead`. `SetName::GitFetch` (`git.fetch`).
 
 - Added (`ActRefusal::UnknownPath`, code `act-unknown-path`): a path to remove in a `commit_files` change that is not a file of the parent commit (missing, or a folder) is refused, never a silent no-op.
