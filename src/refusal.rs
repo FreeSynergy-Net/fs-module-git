@@ -10,6 +10,8 @@ pub enum SetName {
     GitRead,
     /// `host.ci` read half: runs of a commit, the host's commit of a ref.
     HostCi,
+    /// `git.act`: push a draft branch, fast-forward a branch, create an annotated tag.
+    GitAct,
 }
 
 impl SetName {
@@ -19,6 +21,7 @@ impl SetName {
         match self {
             Self::GitRead => "git.read",
             Self::HostCi => "host.ci",
+            Self::GitAct => "git.act",
         }
     }
 }
@@ -43,6 +46,8 @@ pub enum ValueRefusal {
     BadHostName,
     /// A limit of zero or over the fixed ceiling.
     BadLimit,
+    /// A ref that is not under the prefix the act word needs (`refs/heads/unreviewed/`, `refs/heads/`, `refs/tags/`).
+    NotAnActRef,
 }
 
 impl ValueRefusal {
@@ -58,6 +63,7 @@ impl ValueRefusal {
             Self::BadPath => "git-value-bad-path",
             Self::BadHostName => "git-value-bad-host-name",
             Self::BadLimit => "git-value-bad-limit",
+            Self::NotAnActRef => "git-value-not-an-act-ref",
         }
     }
 }
@@ -139,6 +145,58 @@ impl HostRefusal {
             Self::NotFound => "host-not-found",
             Self::Forbidden => "host-forbidden",
             Self::DeclaredAway(_) => "host-declared-away",
+        }
+    }
+}
+
+/// Why an act changed nothing. Stable codes; never a sentence, a URL, a token or the remote's own text.
+#[non_exhaustive]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ActRefusal {
+    /// A commit the local repository does not have.
+    UnknownCommit,
+    /// The expected old head is not an ancestor of the new commit.
+    NotFastForward,
+    /// The remote's head before the act is not the expected one: another act came first. The caller stops and reports; it never retries.
+    Raced,
+    /// The tag already exists on the remote; it is unchanged.
+    TagExists,
+    /// The host repository is not one of the kind's reviewed remotes (not our organisation).
+    ForeignRemote,
+    /// The repository's own configuration holds a setting an act refuses (a rewritten URL, a proxy, a helper, an include, ...).
+    UnsafeConfig,
+    /// The host refused the push (a protected branch, a missing right); it is not worked around.
+    HostRefused,
+    /// The kind needs a git binary and there is none.
+    NoGitBinary,
+    /// The kind does not offer this set.
+    DeclaredAway(SetName),
+    /// The act took longer than the seconds ceiling.
+    TimedOut,
+    /// The push was accepted, but the read-back of the remote did not confirm it (the remote may have changed): the caller stops and reads
+    /// the remote; it never assumes either outcome.
+    Unconfirmed,
+    /// The act failed in a way the caller cannot act on; the kind logs the detail, the answer carries none.
+    Failed,
+}
+
+impl ActRefusal {
+    /// The stable code.
+    #[must_use]
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::UnknownCommit => "act-unknown-commit",
+            Self::NotFastForward => "act-not-fast-forward",
+            Self::Raced => "act-raced",
+            Self::TagExists => "act-tag-exists",
+            Self::ForeignRemote => "act-foreign-remote",
+            Self::UnsafeConfig => "act-unsafe-config",
+            Self::HostRefused => "act-host-refused",
+            Self::NoGitBinary => "act-no-binary",
+            Self::DeclaredAway(_) => "act-declared-away",
+            Self::TimedOut => "act-timed-out",
+            Self::Unconfirmed => "act-unconfirmed",
+            Self::Failed => "act-failed",
         }
     }
 }
