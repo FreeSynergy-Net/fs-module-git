@@ -6,7 +6,7 @@
 //! Pattern: Strategy (host kinds behind one trait); Value objects.
 
 use async_trait::async_trait;
-use fs_kernel_types::Utc;
+use fs_core_time::Utc;
 
 use crate::commit_id::CommitId;
 use crate::range_and_names::{HostRepo, TreePath};

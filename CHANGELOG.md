@@ -4,6 +4,18 @@ Moved from fs-lib-git@85c4658 (the head of its local `main`: GitHub `main` 22dcc
 
 Baseline: new library, no lockstep history (it was first written as `fs-kernel-git` in the interfaces repo, never released or tagged there; it was placed outside the kernel, named `fs-lib-git`); its own version and this file are the whole record.
 
+## 0.3.0
+
+fs-module-git 0.3.0, fs-git-service 0.3.0 and the new crate fs-git-credential-helper 0.3.0 (its first release, in lockstep with fs-module-git; breaking: the public time type `Utc` is now the one of `fs-core-time`). Pre-V1 working version, only lightly tested, may change. AI-written, Claude Sonnet 5.5.
+
+- Changed (the time type; AI-written, Claude Sonnet 5.5): the instant `Utc` of the facts (`CommitFact`, `Answer`, `Pending`) is the one of `fs-core-time` 0.4.0 (same name, same `from_millis`), no longer of the frozen `fs-kernel-types`; `fs-git-service` follows in the same head. The registry index of `.cargo/config.toml` is the sparse index the lock names.
+
+- Added (new crate `fs-git-credential-helper` 0.3.0, its first release in lockstep, the one credential helper program of the git act kind; AI-written, Claude Sonnet 5.5; SECURITY class): `fs-git-credential-helper get` answers git's credential protocol for `https://github.com` and nothing else (any other host, protocol, command or an odd token has NO answer: exit code 1, nothing written), with the lease token read from the child's variable `FS_GIT_LEASE`; `store` and `erase` do nothing. The request must carry a `path` (the caller sets `credential.useHttpPath=true`) whose first segment is one of the organisations listed in the variable `FS_GIT_ORGANISATIONS` (not a secret), exactly; a path with a `.` or `..` segment, an empty segment, a `%` or a backslash is refused (a client could turn it into another organisation's path). The token goes to standard output of the one allowed `get`; it is in no argument, file or message. Pure answer in the library, the program only reads the bounded request (4 KiB) and the variable. Rows: unit rows of every refusal and `tests/process.rs` against the program (another host gets nothing, the token is not on standard error).
+
+- Added (the set `git.act`, additive; AI-written, Claude Sonnet 5.5; SECURITY class): the trait `GitAct` (`push_branch` only under `refs/heads/unreviewed/`, `advance_fast_forward` with the expected old head, `tag_annotated`), the checked values `UnreviewedBranch`, `Branch`, `TagRequest`, the answer `Pushed`, the refusal `ActRefusal` (codes `act-*`), `SetName::GitAct` (`git.act`) and `ValueRefusal::NotAnActRef`. No force, no delete, no remote name, no URL, no token in any argument or answer. The first kind is the OS-git act kind in `fs-git-host-local` (a later head); the version of the next release is decided then (additive, so a minor).
+
+- Fixed (security; AI-written, Claude Sonnet 5.5): `fs-git-service` `LocalRepository::open` holds replace refs and the commit-graph OFF whatever the repository's own config says (`core.useReplaceRefs=false`, `gitoxide.objects.noReplace=true`, `core.commitGraph=false`) and refuses a shallow repository (`NotARepository`): a planted `refs/replace/..` or a crafted graph could change `ancestor`, `log` and `changed_paths`, a cut history could make a merge base lie. Rows: `tests/hostile_history.rs` (replace ref, a valid graph the config asks for, a shallow file).
+
 ## 0.2.0
 
 fs-module-git 0.2.0 and the new crate fs-git-service 0.2.0 (its first release, in lockstep with fs-module-git; the reading core: a local repository read through gix, in process; no git program, no network, no hook or configuration command ever runs). Pre-V1 working version, only lightly tested, may change. AI-written, Claude Sonnet 5.5.

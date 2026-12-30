@@ -6,7 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use fs_kernel_types::Utc;
+use fs_core_time::Utc;
 use fs_module_git::{
     Ancestry, ChangedPath, CommitFact, CommitId, CommitRange, GitRead, GitRefusal, Identity, Limit,
     RefName, RepoPath, Subject,
@@ -30,12 +30,24 @@ impl LocalRepository {
     /// Open the repository at `path`, for reading only.
     ///
     /// # Errors
-    /// [`GitRefusal::NotARepository`] for a folder that is no repository, one that gix cannot open, or one that has object alternates.
+    /// [`GitRefusal::NotARepository`] for a folder that is no repository, one that gix cannot open, one that has object alternates, a shallow one.
     pub fn open(path: &RepoPath) -> Result<Self, GitRefusal> {
-        let repo =
-            gix::ThreadSafeRepository::open_opts(path.as_path(), gix::open::Options::isolated())
-                .map_err(|_| GitRefusal::NotARepository)?;
+        // Replace refs and the commit-graph are OFF whatever the repository's own config says: a planted `refs/replace/..` or a crafted
+        // graph must not change an answer.
+        let options = gix::open::Options::isolated().config_overrides([
+            "core.useReplaceRefs=false",
+            "gitoxide.objects.noReplace=true",
+            "core.commitGraph=false",
+        ]);
+        let repo = gix::ThreadSafeRepository::open_opts(path.as_path(), options)
+            .map_err(|_| GitRefusal::NotARepository)?;
         let thread = repo.to_thread_local();
+        // A shallow repository has a cut history: a merge base over it can lie, so it is not read.
+        if thread.is_shallow().map_err(|_| GitRefusal::Failed)?
+            || !matches!(thread.commit_graph_if_enabled(), Ok(None))
+        {
+            return Err(GitRefusal::NotARepository);
+        }
         let (git_dir, common_dir) = (thread.git_dir(), thread.common_dir());
         if !stays_inside(path.as_path(), git_dir)
             || !stays_inside(path.as_path(), common_dir)
