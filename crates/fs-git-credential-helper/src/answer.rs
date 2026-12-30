@@ -2,6 +2,8 @@
 //!
 //! Pattern: Specification over a request (a pure predicate) and a Builder of the one answer.
 
+use crate::request::{Credential, Request, for_github};
+
 /// The environment variable the caller sets in the child it starts (the act kind of `fs-git-host-local`): a TICKET, an opaque BEARER
 /// capability (whoever holds it can redeem it, so it is as sensitive as the credential for its lifetime): the door binds it to one repository,
 /// one redeem and a short expiry, and turns it into the credential. The caller never holds the secret.
@@ -15,102 +17,17 @@ pub const USER: &str = "x-access-token";
 /// The most bytes of a request read (git writes a few short lines).
 pub const MAX_REQUEST_BYTES: u64 = 4096;
 /// The most lines of a request.
-const MAX_LINES: usize = 32;
+pub(crate) const MAX_LINES: usize = 32;
 /// The longest token.
 const MAX_TOKEN_BYTES: usize = 256;
 
 /// A ticket or credential part of letters, digits, `_` and `-`, at most 256 bytes.
-fn plain_token(token: &str) -> bool {
+pub(crate) fn plain_token(token: &str) -> bool {
     !token.is_empty()
         && token.len() <= MAX_TOKEN_BYTES
         && token
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
-}
-
-/// The checked request: `https`, exactly `github.com`, a path of a listed organisation. What the vault is asked is exactly these three.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Request {
-    /// `https`.
-    pub protocol: String,
-    /// `github.com`.
-    pub host: String,
-    /// `<organisation>/<name>.git`.
-    pub path: String,
-}
-
-/// What the vault gave for a ticket: the two lines git reads. `Debug` never shows the password.
-#[derive(Clone, PartialEq, Eq)]
-pub struct Credential {
-    username: String,
-    password: String,
-}
-
-impl Credential {
-    /// A credential of plain parts.
-    #[must_use]
-    pub fn new(username: &str, password: &str) -> Self {
-        Self {
-            username: username.to_owned(),
-            password: password.to_owned(),
-        }
-    }
-}
-
-impl std::fmt::Debug for Credential {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Credential")
-            .field("username", &self.username)
-            .field("password", &"<redacted>")
-            .finish()
-    }
-}
-
-/// The request when it names `https`, exactly `github.com` and a path of a listed organisation. The request ends at the first empty line; more
-/// than 32 lines, a line without `=`, or a repeated `protocol` or `host` refuses it.
-fn for_github(request: &str, organisations: &str) -> Option<Request> {
-    let (mut protocol, mut host, mut path) = (None, None, None);
-    for (n, line) in request.lines().enumerate() {
-        if line.is_empty() {
-            break;
-        }
-        let (key, value) = line.split_once('=')?;
-        if n >= MAX_LINES {
-            return None;
-        }
-        let slot = match key {
-            "protocol" => &mut protocol,
-            "host" => &mut host,
-            "path" => &mut path,
-            _ => continue,
-        };
-        if slot.replace(value).is_some() {
-            return None;
-        }
-    }
-    let path = path.filter(|p| in_organisation(p, organisations))?;
-    (protocol == Some("https") && host == Some(HOST)).then(|| Request {
-        protocol: "https".to_owned(),
-        host: HOST.to_owned(),
-        path: path.to_owned(),
-    })
-}
-
-/// The path of the repository (`<organisation>/<name>.git`) starts with one of the listed organisations, exactly, and holds nothing a
-/// client could turn into another path: no `%` (an encoded dot or slash), no `\\`, no empty segment and no `.` or `..` segment.
-fn in_organisation(path: &str, organisations: &str) -> bool {
-    if path.contains(['%', '\\'])
-        || path
-            .split('/')
-            .any(|s| s.is_empty() || s == "." || s == "..")
-    {
-        return false;
-    }
-    path.split_once('/').is_some_and(|(first, _)| {
-        organisations
-            .split(',')
-            .any(|o| !o.is_empty() && o == first)
-    })
 }
 
 /// What to write to standard output for `command` and `request` with this `ticket`, or `None` for no answer. Only `get` answers, and only

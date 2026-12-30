@@ -9,8 +9,7 @@
 #![warn(clippy::pedantic)]
 
 mod answer;
+mod request;
 
-pub use answer::{
-    Credential, HOST, MAX_REQUEST_BYTES, ORGANISATIONS_VARIABLE, Request, TICKET_VARIABLE, USER,
-    answer,
-};
+pub use answer::{HOST, MAX_REQUEST_BYTES, ORGANISATIONS_VARIABLE, TICKET_VARIABLE, USER, answer};
+pub use request::{Credential, Request};

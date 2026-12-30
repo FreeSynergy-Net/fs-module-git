@@ -8,6 +8,7 @@
 //! * [`GitAct`] (set `git.act`): `push_branch` (only `refs/heads/unreviewed/`), `advance_fast_forward`, `tag_annotated`, with their checked values and [`ActRefusal`]; no force, no delete, no URL, no token.
 //! * [`GitCommit`] (set `git.commit`): `commit_files`, one commit in a local repository from files given as bytes (checked [`TreeChange`]); nothing is pushed.
 //! * [`GitFetch`] (set `git.fetch`): `fetch_head`, the objects of a branch head on the host into the local repository; [`publish_files`] builds on it: fetch, ONE commit from files, fast-forward under a lease.
+//! * [`read_tree_texts`] and [`change_between`]: a whole tree of text files at one commit (bounded, never cut) and the change from one tree to another (what `publish_files` commits).
 //! * [`RemoteRead`] (set `git.remote`): `remote_ref`, what a host says a full ref name points at (a commit, an annotated tag peeled one level, or nothing: free).
 //! * Feature `kit`: the conformance kit every kind of `GitRead` runs, and fakes ([`kit::FakeRepository`], [`kit::FakeHost`]).
 //!
@@ -33,6 +34,7 @@ mod ref_name;
 mod refusal;
 mod remote;
 mod text;
+mod tree_texts;
 mod version_control;
 
 #[cfg(feature = "kit")]
@@ -58,6 +60,7 @@ pub use ref_name::{RefName, RefPrefix};
 pub use refusal::{ActRefusal, GitRefusal, HostRefusal, SetName, ValueRefusal};
 pub use remote::{RemoteRead, RemoteRef, is_branch_or_tag};
 pub use text::{MAX_TEXT_BYTES, Subject, is_hidden};
+pub use tree_texts::{TreeLimits, TreeReadRefusal, change_between, read_tree_texts};
 pub use version_control::{
     Bound, CAPABILITY_READ, CeilingRefusal, Ceilings, SET, SET_VERSION, Word, bounded, window,
 };
