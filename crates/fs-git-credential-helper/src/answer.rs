@@ -2,8 +2,9 @@
 //!
 //! Pattern: Specification over a request (a pure predicate) and a Builder of the one answer.
 
-/// The environment variable the caller sets in the child it starts (the act kind of `fs-git-host-local`): a TICKET, an opaque non-secret
-/// capability bound to one repository; the vault turns it into the credential. The caller never holds the secret.
+/// The environment variable the caller sets in the child it starts (the act kind of `fs-git-host-local`): a TICKET, an opaque BEARER
+/// capability (whoever holds it can redeem it, so it is as sensitive as the credential for its lifetime): the door binds it to one repository,
+/// one redeem and a short expiry, and turns it into the credential. The caller never holds the secret.
 pub const TICKET_VARIABLE: &str = "FS_GIT_TICKET";
 /// The environment variable that lists the organisations whose repositories get the token (a comma list; not a secret).
 pub const ORGANISATIONS_VARIABLE: &str = "FS_GIT_ORGANISATIONS";
