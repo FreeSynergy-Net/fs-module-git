@@ -35,16 +35,18 @@ pub enum TreeReadRefusal {
     NotPlainText,
 }
 
-/// Every file of the tree at `at` (a path below `under`, or the whole tree when `None`) with its text.
+/// Every file of the tree at `at` (a path below `under`, or the whole tree when `None`) with its BYTES: the same read as
+/// [`read_tree_texts`] for a tree that holds binary files (a package site). The keys are the paths as text.
 ///
 /// # Errors
-/// [`TreeReadRefusal`]: a tree over the limits or with an entry that is not a plain text file is refused, never read in part.
-pub fn read_tree_texts<R: VersionControlRead>(
+/// [`TreeReadRefusal`]: a tree over the limits or with a link, a submodule or an executable is refused, never read in part;
+/// [`TreeReadRefusal::NotPlainText`] also for a path that is not UTF-8 (the key is text).
+pub fn read_tree_bytes<R: VersionControlRead>(
     reader: &R,
     at: &CommitId,
     under: Option<&TreePath>,
     limits: &TreeLimits,
-) -> Result<BTreeMap<String, String>, TreeReadRefusal> {
+) -> Result<BTreeMap<String, Vec<u8>>, TreeReadRefusal> {
     let per_dir = Limit::new(Limit::CEILING).map_err(|_| TreeReadRefusal::TooLarge)?;
     let mut out = BTreeMap::new();
     let mut total: u64 = 0;
@@ -64,11 +66,9 @@ pub fn read_tree_texts<R: VersionControlRead>(
                         return Err(TreeReadRefusal::TooLarge);
                     }
                     total += u64::try_from(read.bytes.len()).unwrap_or(u64::MAX);
-                    let text =
-                        String::from_utf8(read.bytes).map_err(|_| TreeReadRefusal::NotPlainText)?;
                     let path = String::from_utf8(entry.path.as_bytes().to_vec())
                         .map_err(|_| TreeReadRefusal::NotPlainText)?;
-                    out.insert(path, text);
+                    out.insert(path, read.bytes);
                     if out.len() > limits.max_files || total > limits.max_total_bytes {
                         return Err(TreeReadRefusal::TooLarge);
                     }
@@ -78,6 +78,53 @@ pub fn read_tree_texts<R: VersionControlRead>(
         }
     }
     Ok(out)
+}
+
+/// Every file of the tree at `at` with its TEXT (see [`read_tree_bytes`]; a file that is not UTF-8 is [`TreeReadRefusal::NotPlainText`]).
+///
+/// # Errors
+/// [`TreeReadRefusal`]: a tree over the limits or with an entry that is not a plain text file is refused, never read in part.
+pub fn read_tree_texts<R: VersionControlRead>(
+    reader: &R,
+    at: &CommitId,
+    under: Option<&TreePath>,
+    limits: &TreeLimits,
+) -> Result<BTreeMap<String, String>, TreeReadRefusal> {
+    read_tree_bytes(reader, at, under, limits)?
+        .into_iter()
+        .map(|(path, bytes)| {
+            String::from_utf8(bytes)
+                .map(|text| (path, text))
+                .map_err(|_| TreeReadRefusal::NotPlainText)
+        })
+        .collect()
+}
+
+/// The change from the `deployed` files to the `wanted` ones, for BYTES (see [`change_between`], which is the same for text).
+///
+/// # Errors
+/// [`ValueRefusal`] as [`TreeChange::new`] says, also for a path that is not a plain tree path.
+pub fn change_between_bytes(
+    wanted: &BTreeMap<String, Vec<u8>>,
+    deployed: &BTreeMap<String, Vec<u8>>,
+    generated: &dyn Fn(&str) -> bool,
+) -> Result<Option<TreeChange>, ValueRefusal> {
+    let mut files = Vec::new();
+    for (path, bytes) in wanted {
+        if deployed.get(path) != Some(bytes) {
+            files.push((TreePath::new(path.as_bytes())?, bytes.clone()));
+        }
+    }
+    let mut removes = Vec::new();
+    for path in deployed.keys() {
+        if !wanted.contains_key(path) && generated(path) {
+            removes.push(TreePath::new(path.as_bytes())?);
+        }
+    }
+    if files.is_empty() && removes.is_empty() {
+        return Ok(None);
+    }
+    TreeChange::new(files, removes).map(Some)
 }
 
 /// The change from the `deployed` files to the `wanted` ones: a wanted file that is new or differs is written; a deployed file that is
@@ -91,20 +138,11 @@ pub fn change_between(
     deployed: &BTreeMap<String, String>,
     generated: &dyn Fn(&str) -> bool,
 ) -> Result<Option<TreeChange>, ValueRefusal> {
-    let mut files = Vec::new();
-    for (path, text) in wanted {
-        if deployed.get(path) != Some(text) {
-            files.push((TreePath::new(path.as_bytes())?, text.clone().into_bytes()));
-        }
-    }
-    let mut removes = Vec::new();
-    for path in deployed.keys() {
-        if !wanted.contains_key(path) && generated(path) {
-            removes.push(TreePath::new(path.as_bytes())?);
-        }
-    }
-    if files.is_empty() && removes.is_empty() {
-        return Ok(None);
-    }
-    TreeChange::new(files, removes).map(Some)
+    let bytes = |files: &BTreeMap<String, String>| -> BTreeMap<String, Vec<u8>> {
+        files
+            .iter()
+            .map(|(path, text)| (path.clone(), text.clone().into_bytes()))
+            .collect()
+    };
+    change_between_bytes(&bytes(wanted), &bytes(deployed), generated)
 }

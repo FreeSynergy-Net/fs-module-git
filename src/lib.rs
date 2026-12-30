@@ -60,7 +60,10 @@ pub use ref_name::{RefName, RefPrefix};
 pub use refusal::{ActRefusal, GitRefusal, HostRefusal, SetName, ValueRefusal};
 pub use remote::{RemoteRead, RemoteRef, is_branch_or_tag};
 pub use text::{MAX_TEXT_BYTES, Subject, is_hidden};
-pub use tree_texts::{TreeLimits, TreeReadRefusal, change_between, read_tree_texts};
+pub use tree_texts::{
+    TreeLimits, TreeReadRefusal, change_between, change_between_bytes, read_tree_bytes,
+    read_tree_texts,
+};
 pub use version_control::{
     Bound, CAPABILITY_READ, CeilingRefusal, Ceilings, SET, SET_VERSION, Word, bounded, window,
 };

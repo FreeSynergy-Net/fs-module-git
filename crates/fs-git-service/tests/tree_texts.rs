@@ -9,7 +9,10 @@ mod support;
 use std::collections::BTreeMap;
 
 use fs_git_service::LocalRepository;
-use fs_module_git::{TreeLimits, TreeReadRefusal, change_between, read_tree_texts};
+use fs_module_git::{
+    TreeLimits, TreeReadRefusal, change_between, change_between_bytes, read_tree_bytes,
+    read_tree_texts,
+};
 use support::{commit, git, init, repo_path};
 
 fn limits() -> TreeLimits {
@@ -125,4 +128,39 @@ fn the_change_writes_what_is_new_or_differs_and_removes_only_generated_files() {
     assert_eq!(removed, [b"1/gone".as_slice()], "the readme stays");
     // nothing differs: no change
     assert_eq!(change_between(&deployed, &deployed, &generated), Ok(None));
+}
+
+#[test]
+fn a_tree_with_a_binary_file_is_read_as_bytes_and_changed_as_bytes() {
+    let (dir, _) = tree_of(&[("site/a.txt", "x")]);
+    std::fs::write(
+        dir.path().join("site/p.rpm"),
+        [0xed_u8, 0xab, 0xee, 0xdb, 0x00, 0xff],
+    )
+    .expect("binary");
+    let at = commit(dir.path(), "2026-01-02T00:00:00Z", "binary");
+    let repo = LocalRepository::open(&repo_path(dir.path())).expect("opens");
+    // as text it is refused whole, as bytes it is read
+    assert_eq!(
+        read_tree_texts(&repo, &at, None, &limits()),
+        Err(TreeReadRefusal::NotPlainText)
+    );
+    let deployed = read_tree_bytes(&repo, &at, None, &limits()).expect("bytes");
+    assert_eq!(
+        deployed["site/p.rpm"],
+        vec![0xed, 0xab, 0xee, 0xdb, 0x00, 0xff]
+    );
+    let mut wanted = deployed.clone();
+    wanted.insert("site/p.rpm".into(), vec![1, 2, 3]);
+    wanted.remove("site/a.txt");
+    let change = change_between_bytes(&wanted, &deployed, &|_| true)
+        .expect("valid")
+        .expect("a change");
+    assert_eq!(change.files().len(), 1);
+    assert_eq!(change.files()[0].1, vec![1, 2, 3]);
+    assert_eq!(change.removes().len(), 1);
+    assert_eq!(
+        change_between_bytes(&deployed, &deployed, &|_| true),
+        Ok(None)
+    );
 }
