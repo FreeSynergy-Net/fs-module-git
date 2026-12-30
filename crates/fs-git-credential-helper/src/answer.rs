@@ -124,7 +124,7 @@ mod tests {
     }
 
     #[test]
-    fn everything_else_has_no_answer() {
+    fn a_request_for_another_command_host_or_protocol_has_no_answer() {
         let other = "protocol=https\nhost=github.com\npath=someone/else.git\n\n";
         for (command, request, lease, orgs) in [
             ("store", GET, Some("t"), ORGS),
@@ -186,6 +186,18 @@ mod tests {
                 Some("t"),
                 ORGS,
             ),
+        ] {
+            assert_eq!(
+                answer(command, request, lease, orgs),
+                None,
+                "{command} {request:?} {lease:?} {orgs:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_path_organisation_or_token_that_is_not_plain_has_no_answer() {
+        for (command, request, lease, orgs) in [
             (
                 "get",
                 "protocol=https\nhost=github.com\npath=FreeSynergy-Net/\n\n",
