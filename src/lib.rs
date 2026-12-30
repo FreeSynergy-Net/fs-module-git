@@ -6,6 +6,7 @@
 //! * [`HostCiRead`]: `runs` of a commit and `ref_of` on the host, as the open [`Answer`] (facts, `Pending`, refusal).
 //! * Refusals are stable codes ([`GitRefusal`], [`HostRefusal`], [`ValueRefusal`]); no sentence, no response body.
 //! * [`GitAct`] (set `git.act`): `push_branch` (only `refs/heads/unreviewed/`), `advance_fast_forward`, `tag_annotated`, with their checked values and [`ActRefusal`]; no force, no delete, no URL, no token.
+//! * [`RemoteRead`] (set `git.remote`): `remote_ref`, what a host says a full ref name points at (a commit, an annotated tag peeled one level, or nothing: free).
 //! * Feature `kit`: the conformance kit every kind of `GitRead` runs, and fakes ([`kit::FakeRepository`], [`kit::FakeHost`]).
 //!
 //! Deliberately not here: any other write (start a run, force, delete), fetch, config, file contents, a green/red verdict (`fs-lib-release-steps`),
@@ -25,6 +26,7 @@ mod read;
 mod reads;
 mod ref_name;
 mod refusal;
+mod remote;
 mod text;
 mod version_control;
 
@@ -46,6 +48,7 @@ pub use reads::{
 };
 pub use ref_name::{RefName, RefPrefix};
 pub use refusal::{ActRefusal, GitRefusal, HostRefusal, SetName, ValueRefusal};
+pub use remote::{RemoteRead, RemoteRef, is_branch_or_tag};
 pub use text::{MAX_TEXT_BYTES, Subject, is_hidden};
 pub use version_control::{
     Bound, CAPABILITY_READ, CeilingRefusal, Ceilings, SET, SET_VERSION, Word, bounded, window,

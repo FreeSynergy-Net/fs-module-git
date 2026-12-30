@@ -12,6 +12,8 @@ pub enum SetName {
     HostCi,
     /// `git.act`: push a draft branch, fast-forward a branch, create an annotated tag.
     GitAct,
+    /// `git.remote`: what a host says a full ref name points at.
+    GitRemote,
 }
 
 impl SetName {
@@ -22,6 +24,7 @@ impl SetName {
             Self::GitRead => "git.read",
             Self::HostCi => "host.ci",
             Self::GitAct => "git.act",
+            Self::GitRemote => "git.remote",
         }
     }
 }
