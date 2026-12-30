@@ -83,7 +83,9 @@ impl TreeChange {
     }
 }
 
-/// A path git itself would treat specially or that a Windows checkout could turn into another path.
+/// A path git itself would treat specially or that a Windows checkout could turn into another path: no segment that is `.git` in any letter
+/// case, with trailing dots or blanks (`.git.`, `.git `), its short form `git~1`, and none of the files that change how git reads a tree
+/// (`.gitmodules`, `.gitattributes`).
 fn plain(path: &TreePath) -> bool {
     let bytes = path.as_bytes();
     if bytes.contains(&b'\\') || bytes.iter().any(u8::is_ascii_control) {
@@ -91,7 +93,14 @@ fn plain(path: &TreePath) -> bool {
     }
     bytes.split(|b| *b == b'/').all(|segment| {
         let lower = segment.to_ascii_lowercase();
-        lower != b".git" && lower != b"git~1"
+        let trimmed = lower
+            .iter()
+            .rposition(|b| *b != b'.' && *b != b' ')
+            .map_or(&lower[..0], |last| &lower[..=last]);
+        trimmed != b".git"
+            && trimmed != b"git~1"
+            && trimmed != b".gitmodules"
+            && trimmed != b".gitattributes"
     })
 }
 

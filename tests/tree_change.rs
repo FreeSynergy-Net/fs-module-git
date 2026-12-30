@@ -26,7 +26,17 @@ fn nothing_to_do_is_refused() {
 
 #[test]
 fn git_names_backslashes_and_controls_are_refused() {
-    for bad in [".git/config", "a/.GIT/x", "a/.Git", "git~1/x", "a\\b"] {
+    for bad in [
+        ".git/config",
+        "a/.GIT/x",
+        "a/.Git",
+        "git~1/x",
+        "a\\b",
+        ".git.",
+        "x/.git /y",
+        ".gitmodules",
+        "a/.GitAttributes",
+    ] {
         assert_eq!(
             TreeChange::new(vec![file(bad)], vec![]),
             Err(ValueRefusal::BadPath),

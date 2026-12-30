@@ -1,6 +1,9 @@
 //! The publish step of a generated file set (the registry index): fetch the branch head, build ONE commit on it from the files, move the
 //! branch by fast-forward under a lease on the head that was fetched. No retry: a race ends the call and the caller runs again.
 //!
+//! This moves ANY branch the caller names, with no review of its own: only the writer of a generated file set (the registry index writer,
+//! on the index branch of the index repository) calls it; the door that offers it to a program names that branch and nothing else.
+//!
 //! Pattern: Facade over three sets (`git.fetch`, `git.commit`, `git.act`).
 
 use crate::act::{Branch, GitAct, Pushed};

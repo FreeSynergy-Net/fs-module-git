@@ -11,8 +11,8 @@ use crate::refusal::ActRefusal;
 /// Fetch the head of one branch of a reviewed host repository into the registered local repository.
 pub trait GitFetch {
     /// The host's head of `branch` (`None` when the branch does not exist), after its commits and trees are in the local repository. The id
-    /// returned is the one that was fetched, read in the same run as the objects (a head that moved meanwhile is the NEXT call's matter: the
-    /// writer's lease on this id catches it).
+    /// returned is the one the host named; a kind may read the name first and fetch after (a head that moved between the two is refused as
+    /// [`ActRefusal::Raced`] when its objects did not come, and otherwise the writer's lease on this id catches it).
     ///
     /// # Errors
     /// [`ActRefusal::ForeignRemote`], [`ActRefusal::UnsafeConfig`], [`ActRefusal::TimedOut`], [`ActRefusal::NoGitBinary`],
