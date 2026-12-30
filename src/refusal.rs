@@ -14,6 +14,8 @@ pub enum SetName {
     GitAct,
     /// `git.remote`: what a host says a full ref name points at.
     GitRemote,
+    /// `git.commit`: one commit from files given as bytes.
+    GitCommit,
 }
 
 impl SetName {
@@ -25,6 +27,7 @@ impl SetName {
             Self::HostCi => "host.ci",
             Self::GitAct => "git.act",
             Self::GitRemote => "git.remote",
+            Self::GitCommit => "git.commit",
         }
     }
 }

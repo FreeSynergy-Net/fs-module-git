@@ -6,6 +6,7 @@
 //! * [`HostCiRead`]: `runs` of a commit and `ref_of` on the host, as the open [`Answer`] (facts, `Pending`, refusal).
 //! * Refusals are stable codes ([`GitRefusal`], [`HostRefusal`], [`ValueRefusal`]); no sentence, no response body.
 //! * [`GitAct`] (set `git.act`): `push_branch` (only `refs/heads/unreviewed/`), `advance_fast_forward`, `tag_annotated`, with their checked values and [`ActRefusal`]; no force, no delete, no URL, no token.
+//! * [`GitCommit`] (set `git.commit`): `commit_files`, one commit in a local repository from files given as bytes (checked [`TreeChange`]); nothing is pushed.
 //! * [`RemoteRead`] (set `git.remote`): `remote_ref`, what a host says a full ref name points at (a commit, an annotated tag peeled one level, or nothing: free).
 //! * Feature `kit`: the conformance kit every kind of `GitRead` runs, and fakes ([`kit::FakeRepository`], [`kit::FakeHost`]).
 //!
@@ -19,6 +20,7 @@
 
 mod act;
 mod ci;
+mod commit;
 mod commit_id;
 mod inspect;
 mod range_and_names;
@@ -38,6 +40,7 @@ pub use ci::{
     Answer, CiEvent, CiJob, CiRun, CiScope, CiState, Cost, HostCiRead, Outcome, Pending,
     PendingWhy, WorkflowRef,
 };
+pub use commit::{GitCommit, MAX_CHANGED_BYTES, MAX_CHANGED_FILES, TreeChange};
 pub use commit_id::{CommitId, HashKind};
 pub use inspect::{DiffBounds, DiffKind, FileDiff, Status, StatusClass, StatusEntry};
 pub use range_and_names::{CommitRange, HostRepo, Identity, Limit, RepoPath, TreePath};
