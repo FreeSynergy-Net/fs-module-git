@@ -2,8 +2,9 @@
 //!
 //! Pattern: Specification over a request (a pure predicate) and a Builder of the one answer.
 
-/// The environment variable the caller sets in the child it starts (the act kind of `fs-git-host-local`).
-pub const LEASE_VARIABLE: &str = "FS_GIT_LEASE";
+/// The environment variable the caller sets in the child it starts (the act kind of `fs-git-host-local`): a TICKET, an opaque non-secret
+/// capability bound to one repository; the vault turns it into the credential. The caller never holds the secret.
+pub const TICKET_VARIABLE: &str = "FS_GIT_TICKET";
 /// The environment variable that lists the organisations whose repositories get the token (a comma list; not a secret).
 pub const ORGANISATIONS_VARIABLE: &str = "FS_GIT_ORGANISATIONS";
 /// The only host that gets the token.
@@ -17,7 +18,7 @@ const MAX_LINES: usize = 32;
 /// The longest token.
 const MAX_TOKEN_BYTES: usize = 256;
 
-/// A token of letters, digits, `_` and `-`, at most 256 bytes.
+/// A ticket or credential part of letters, digits, `_` and `-`, at most 256 bytes.
 fn plain_token(token: &str) -> bool {
     !token.is_empty()
         && token.len() <= MAX_TOKEN_BYTES
@@ -26,19 +27,55 @@ fn plain_token(token: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
 }
 
-/// `true` when the request names `https`, exactly `github.com` and a path of a listed organisation. The request ends at the first empty line; more than 32 lines, a line
-/// without `=`, or a repeated `protocol` or `host` refuses it.
-fn for_github(request: &str, organisations: &str) -> bool {
+/// The checked request: `https`, exactly `github.com`, a path of a listed organisation. What the vault is asked is exactly these three.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Request {
+    /// `https`.
+    pub protocol: String,
+    /// `github.com`.
+    pub host: String,
+    /// `<organisation>/<name>.git`.
+    pub path: String,
+}
+
+/// What the vault gave for a ticket: the two lines git reads. `Debug` never shows the password.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Credential {
+    username: String,
+    password: String,
+}
+
+impl Credential {
+    /// A credential of plain parts.
+    #[must_use]
+    pub fn new(username: &str, password: &str) -> Self {
+        Self {
+            username: username.to_owned(),
+            password: password.to_owned(),
+        }
+    }
+}
+
+impl std::fmt::Debug for Credential {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Credential")
+            .field("username", &self.username)
+            .field("password", &"<redacted>")
+            .finish()
+    }
+}
+
+/// The request when it names `https`, exactly `github.com` and a path of a listed organisation. The request ends at the first empty line; more
+/// than 32 lines, a line without `=`, or a repeated `protocol` or `host` refuses it.
+fn for_github(request: &str, organisations: &str) -> Option<Request> {
     let (mut protocol, mut host, mut path) = (None, None, None);
     for (n, line) in request.lines().enumerate() {
         if line.is_empty() {
             break;
         }
-        let Some((key, value)) = line.split_once('=') else {
-            return false;
-        };
+        let (key, value) = line.split_once('=')?;
         if n >= MAX_LINES {
-            return false;
+            return None;
         }
         let slot = match key {
             "protocol" => &mut protocol,
@@ -47,12 +84,15 @@ fn for_github(request: &str, organisations: &str) -> bool {
             _ => continue,
         };
         if slot.replace(value).is_some() {
-            return false;
+            return None;
         }
     }
-    protocol == Some("https")
-        && host == Some(HOST)
-        && path.is_some_and(|p| in_organisation(p, organisations))
+    let path = path.filter(|p| in_organisation(p, organisations))?;
+    (protocol == Some("https") && host == Some(HOST)).then(|| Request {
+        protocol: "https".to_owned(),
+        host: HOST.to_owned(),
+        path: path.to_owned(),
+    })
 }
 
 /// The path of the repository (`<organisation>/<name>.git`) starts with one of the listed organisations, exactly, and holds nothing a
@@ -72,25 +112,53 @@ fn in_organisation(path: &str, organisations: &str) -> bool {
     })
 }
 
-/// What to write to standard output for `command` and `request` with this `lease`, or `None` for no answer. Only `get` answers, and only
-/// for a repository path of one of the `organisations` (the caller asks git to send the path: `credential.useHttpPath`).
+/// What to write to standard output for `command` and `request` with this `ticket`, or `None` for no answer. Only `get` answers, and only
+/// for a repository path of one of the `organisations` (the caller asks git to send the path: `credential.useHttpPath`). The credential
+/// comes from `redeem`, the one call to the vault with the ticket and the checked request; this function never sees a secret before that.
 #[must_use]
-pub fn answer(
+pub fn answer<F>(
     command: &str,
     request: &str,
-    lease: Option<&str>,
     organisations: &str,
-) -> Option<String> {
-    if command != "get" || !for_github(request, organisations) {
+    ticket: Option<&str>,
+    redeem: F,
+) -> Option<String>
+where
+    F: FnOnce(&str, &Request) -> Option<Credential>,
+{
+    if command != "get" {
         return None;
     }
-    let token = lease.filter(|t| plain_token(t))?;
-    Some(format!("username={USER}\npassword={token}\n"))
+    let checked = for_github(request, organisations)?;
+    let ticket = ticket.filter(|t| plain_token(t))?;
+    let credential = redeem(ticket, &checked)?;
+    if !plain_token(&credential.username) || !plain_token(&credential.password) {
+        return None;
+    }
+    Some(format!(
+        "username={}\npassword={}\n",
+        credential.username, credential.password
+    ))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::answer;
+    use super::{Credential, Request, answer as answer_with};
+
+    /// The vault of the rows: it answers every ticket and request with one fixed credential.
+    #[allow(clippy::unnecessary_wraps)]
+    fn vault(_: &str, _: &Request) -> Option<Credential> {
+        Some(Credential::new("x-access-token", "tok_en-1"))
+    }
+
+    fn answer(
+        command: &str,
+        request: &str,
+        ticket: Option<&str>,
+        organisations: &str,
+    ) -> Option<String> {
+        answer_with(command, request, organisations, ticket, vault)
+    }
 
     const GET: &str = "protocol=https\nhost=github.com\npath=FreeSynergy-Net/rows.git\n\n";
     const ORGS: &str = "FreeSynergy-Net,Other-Org";
@@ -109,7 +177,7 @@ mod tests {
                 ORGS
             )
             .as_deref(),
-            Some("username=x-access-token\npassword=t\n")
+            Some("username=x-access-token\npassword=tok_en-1\n")
         );
         // git may write the lines with a carriage return: harmless, the value is read without it
         assert!(

@@ -1,10 +1,11 @@
-//! The program itself: git's `get` for github.com gets the token, nothing else does, and the token is on no other stream.
+//! The program itself: git's `get` for github.com is redeemed at the vault with the ticket, nothing else is, and the ticket is on no stream.
 //!
-//! Intended mutants: the host check removed (`another_host_gets_nothing`); the token written to standard error.
+//! Intended mutants: the host check removed (`another_host_gets_nothing`); the ticket written to standard error.
 
 use std::io::Write;
 use std::process::{Command, Stdio};
 
+/// A ticket of the rows (not a secret: the credential is the vault's).
 const SECRET: &str = "faketoken0123456789";
 
 fn run(args: &[&str], stdin: &str, lease: Option<&str>) -> (i32, String, String) {
@@ -16,7 +17,7 @@ fn run(args: &[&str], stdin: &str, lease: Option<&str>) -> (i32, String, String)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     if let Some(lease) = lease {
-        command.env("FS_GIT_LEASE", lease);
+        command.env("FS_GIT_TICKET", lease);
     }
     command.env("FS_GIT_ORGANISATIONS", "FreeSynergy-Net");
     let mut child = command.spawn().expect("the program starts");
@@ -42,15 +43,17 @@ fn run(args: &[&str], stdin: &str, lease: Option<&str>) -> (i32, String, String)
 }
 
 #[test]
-fn github_com_gets_the_token_on_standard_output_only() {
+fn a_ticket_without_a_vault_client_gets_no_answer_and_is_never_echoed() {
+    // the vault door client is not linked into the program yet: the right request with a ticket is redeemed nowhere, so nothing is written
     let (code, out, err) = run(
         &["get"],
         "protocol=https\nhost=github.com\npath=FreeSynergy-Net/rows.git\n\n",
         Some(SECRET),
     );
-    assert_eq!(code, 0);
-    assert_eq!(out, format!("username=x-access-token\npassword={SECRET}\n"));
-    assert!(!err.contains(SECRET), "the token is on standard error");
+    assert_eq!(
+        (code, out.is_empty(), err.contains(SECRET)),
+        (1, true, false)
+    );
 }
 
 #[test]
