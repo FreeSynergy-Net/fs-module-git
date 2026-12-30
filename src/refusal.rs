@@ -16,6 +16,8 @@ pub enum SetName {
     GitRemote,
     /// `git.commit`: one commit from files given as bytes.
     GitCommit,
+    /// `git.fetch`: the objects of a branch head on the host into the local repository.
+    GitFetch,
 }
 
 impl SetName {
@@ -28,6 +30,7 @@ impl SetName {
             Self::GitAct => "git.act",
             Self::GitRemote => "git.remote",
             Self::GitCommit => "git.commit",
+            Self::GitFetch => "git.fetch",
         }
     }
 }

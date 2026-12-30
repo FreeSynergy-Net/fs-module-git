@@ -7,6 +7,7 @@
 //! * Refusals are stable codes ([`GitRefusal`], [`HostRefusal`], [`ValueRefusal`]); no sentence, no response body.
 //! * [`GitAct`] (set `git.act`): `push_branch` (only `refs/heads/unreviewed/`), `advance_fast_forward`, `tag_annotated`, with their checked values and [`ActRefusal`]; no force, no delete, no URL, no token.
 //! * [`GitCommit`] (set `git.commit`): `commit_files`, one commit in a local repository from files given as bytes (checked [`TreeChange`]); nothing is pushed.
+//! * [`GitFetch`] (set `git.fetch`): `fetch_head`, the objects of a branch head on the host into the local repository; [`publish_files`] builds on it: fetch, ONE commit from files, fast-forward under a lease.
 //! * [`RemoteRead`] (set `git.remote`): `remote_ref`, what a host says a full ref name points at (a commit, an annotated tag peeled one level, or nothing: free).
 //! * Feature `kit`: the conformance kit every kind of `GitRead` runs, and fakes ([`kit::FakeRepository`], [`kit::FakeHost`]).
 //!
@@ -22,7 +23,9 @@ mod act;
 mod ci;
 mod commit;
 mod commit_id;
+mod fetch;
 mod inspect;
+mod publish;
 mod range_and_names;
 mod read;
 mod reads;
@@ -42,7 +45,9 @@ pub use ci::{
 };
 pub use commit::{GitCommit, MAX_CHANGED_BYTES, MAX_CHANGED_FILES, TreeChange};
 pub use commit_id::{CommitId, HashKind};
+pub use fetch::GitFetch;
 pub use inspect::{DiffBounds, DiffKind, FileDiff, Status, StatusClass, StatusEntry};
+pub use publish::{PublishRefusal, publish_files};
 pub use range_and_names::{CommitRange, HostRepo, Identity, Limit, RepoPath, TreePath};
 pub use read::{Ancestry, Change, ChangedPath, CommitFact, GitRead};
 pub use reads::{
